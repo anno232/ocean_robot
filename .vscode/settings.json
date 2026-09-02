@@ -1,0 +1,9 @@
+{
+    "files.associations": {
+        "controller.h": "c",
+        "uart_bsp.h": "c",
+        "string.h": "c",
+        "dm_motor_drv.h": "c",
+        "dm_motor_ctrl.h": "c"
+    }
+}
