@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "usart.h": "c",
+        "stp23l.h": "c",
+        "pic.h": "c"
+    }
+}

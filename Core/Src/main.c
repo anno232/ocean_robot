@@ -18,8 +18,10 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
 #include "dma.h"
 #include "fdcan.h"
+#include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
@@ -32,6 +34,9 @@
 #include "bsp_matlab_ctrl.h"
 #include "PID_MODEL_SYSTEM.h"
 #include "controller.h"
+#include "stp23l.h"
+#include "lcd.h"
+#include "pic.h"
 
 
 
@@ -59,6 +64,22 @@ extern motor_dji_t motor_dji[3][8];
 
 int32_t spd_dji = 0;
 int32_t spd_dji2 = 0;
+
+#define LIDAR_COUNT  1  // 7/10
+uint16_t adc_val[1];
+
+
+STP23L_Handle lidar[STP23L_MAX_LIDAR];
+static uint8_t lidar_rx[STP23L_MAX_LIDAR];
+
+
+
+/* 雷达ID → UART句柄映射 */
+static UART_HandleTypeDef* const lidar_uart[] = { 
+    &huart10,
+};
+
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -79,36 +100,32 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 		//   // read_all_motor_data(&motor[Motor1]);
 		
 		// // if(motor[Motor1].tmp.read_flag == 0)
-
-
-      // speed_control();
-
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor3]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);
+      speed_control();
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor3]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);
       
-			// dm_motor_ctrl_send(&hfdcan1, &motor[Motor5]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor6]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor7]);
-      // dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]);
+			dm_motor_ctrl_send(&hfdcan1, &motor[Motor5]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor6]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor7]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]);
 
       
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor9]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor10]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor11]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor12]);
-			// dm_motor_ctrl_send(&hfdcan3, &motor[Motor13]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor14]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor15]);
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor16]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor9]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor10]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor11]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor12]);
+			dm_motor_ctrl_send(&hfdcan3, &motor[Motor13]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor14]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor15]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor16]);
+
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor17]);
 
 
-      // dm_motor_ctrl_send(&hfdcan3, &motor[Motor17]);
-
-
-     motor_dji[1][0].target = spd_dji;
-     motor_dji[1][1].target = spd_dji2;
+    //  motor_dji[1][0].target = spd_dji;
+    //  motor_dji[1][1].target = spd_dji2;
 
 
       matlab_motor_inport_update();
@@ -116,11 +133,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       matlab_motor_outport_update();
       
       fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);
-      
 
-
-      
-    
       
 	}
 }
@@ -163,12 +176,17 @@ int main(void)
   MX_FDCAN3_Init();
   MX_UART5_Init();
   MX_FDCAN1_Init();
+  MX_UART7_Init();
+  MX_USART10_UART_Init();
+  MX_ADC1_Init();
+  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
 
   dbus_uart_init();
+
 	power(1);
 
-  // HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, 1);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, 1);//开启对外5v
 	HAL_Delay(1000);
 	bsp_fdcan_set_baud(&hfdcan1, CAN_FD_BRS, CAN_BR_4M);
   bsp_fdcan_set_baud(&hfdcan2, CAN_CLASS, CAN_BR_1M);// fdcan2
@@ -177,27 +195,29 @@ int main(void)
 	bsp_can_init();
 	dm_motor_init();
 
+   /* 初始化所有激光 */
+  for (int i = 0; i < LIDAR_COUNT; i++) {
+      STP23L_Init(&lidar[i], NULL);
+      HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
+      
+  }
+  // 开启LCD背光
+	LCD_Init();//LCD初始化
+	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
+	
+	HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
+	HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_val,1);	// 读取ADC按键键值
+
   PID_MODEL_SYSTEM_initialize();
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M0,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M1,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M2,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
-  
-  //  matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M0,ANG,10.0f, 3.0f, 0.01f, 20.0f, 0.3f, 0.0f, 0.0f, 10.0f, 10.0f, 3.0f, 0.01f, 20.0f);
-
 	HAL_Delay(10);
-
 
 
   // write_motor_data(motor[Motor9].id, 10, spd_mode, 0, 0, 0);
   // write_motor_data(motor[Motor10].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor11].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor12].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor13].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor14].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor15].id, 10, spd_mode, 0, 0, 0);
-  // write_motor_data(motor[Motor16].id, 10, spd_mode, 0, 0, 0);
 
- 	HAL_Delay(100);
 // //	write_motor_data(motor[Motor1].id, 35, CAN_BR_5M, 0, 0, 0);
 // //	HAL_Delay(100);
 // 	 //read_motor_data(motor[Motor1].id, RID_CAN_BR); 
@@ -205,48 +225,32 @@ int main(void)
 // 	// HAL_Delay(100);
  	// save_motor_data(motor[Motor9].id, 10);
   // HAL_Delay(30);
-  // save_motor_data(motor[Motor10].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor11].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor12].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor13].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor14].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor15].id, 10);
-  // HAL_Delay(30);
-  // save_motor_data(motor[Motor16].id, 10);
-  // HAL_Delay(30);
- 
 
+	HAL_Delay(100);
+  dm_motor_enable(&hfdcan1, &motor[Motor1]);
+  dm_motor_enable(&hfdcan1, &motor[Motor2]);
+  dm_motor_enable(&hfdcan1, &motor[Motor3]);
+  dm_motor_enable(&hfdcan1, &motor[Motor4]);
 
-	// HAL_Delay(100);
-  // dm_motor_enable(&hfdcan1, &motor[Motor1]);
-  // dm_motor_enable(&hfdcan1, &motor[Motor2]);
-  // dm_motor_enable(&hfdcan1, &motor[Motor3]);
-  // dm_motor_enable(&hfdcan1, &motor[Motor4]);
-
-  // dm_motor_enable(&hfdcan1, &motor[Motor5]);
+  dm_motor_enable(&hfdcan1, &motor[Motor5]);
   
-  // dm_motor_enable(&hfdcan1, &motor[Motor6]);
+  dm_motor_enable(&hfdcan1, &motor[Motor6]);
 
-  // dm_motor_enable(&hfdcan1, &motor[Motor7]);
+  dm_motor_enable(&hfdcan1, &motor[Motor7]);
 
-  // dm_motor_enable(&hfdcan1, &motor[Motor8]);
+  dm_motor_enable(&hfdcan1, &motor[Motor8]);
 
-  // dm_motor_enable(&hfdcan3, &motor[Motor9]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor10]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor11]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor12]);
-  // HAL_Delay(20);
+  dm_motor_enable(&hfdcan3, &motor[Motor9]);
+  dm_motor_enable(&hfdcan3, &motor[Motor10]);
+  dm_motor_enable(&hfdcan3, &motor[Motor11]);
+  dm_motor_enable(&hfdcan3, &motor[Motor12]);
+  HAL_Delay(20);
 
-  // dm_motor_enable(&hfdcan3, &motor[Motor13]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor14]); 
-  // dm_motor_enable(&hfdcan3, &motor[Motor15]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor16]);
-  // dm_motor_enable(&hfdcan3, &motor[Motor17]);
+  dm_motor_enable(&hfdcan3, &motor[Motor13]);
+  dm_motor_enable(&hfdcan3, &motor[Motor14]); 
+  dm_motor_enable(&hfdcan3, &motor[Motor15]);
+  dm_motor_enable(&hfdcan3, &motor[Motor16]);
+  dm_motor_enable(&hfdcan3, &motor[Motor17]);
 
 
 	// HAL_Delay(1000);
@@ -258,6 +262,12 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    LCD_ShowString(120, 72,(uint8_t *)"dmBot", BRRED, BLACK, 24, 0);
+		LCD_ShowChinese(84, 100, (uint8_t *)"达妙科技", WHITE, BLACK, 32, 0);
+		LCD_DrawLine(10, 0, 10,  280,WHITE);
+		LCD_DrawLine(270,0, 270, 280,WHITE);
+		LCD_ShowIntNum(50, 170, adc_val[0], 5, WHITE, BLACK, 32);
+		LCD_ShowPicture(180, 150, 80, 80, gImage_1);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -324,7 +334,29 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
 
+    for (int i = 0; i < LIDAR_COUNT; i++) {
+        if (huart == lidar_uart[i]) {
+            STP23L_FeedByte(&lidar[i], lidar_rx[i]);
+            HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
+            break;
+        }
+    }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+ 
+    // Recover laser UARTs (IT mode)
+    for (int i = 0; i < LIDAR_COUNT; i++) {
+        if (huart->Instance == lidar_uart[i]->Instance) {
+            HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
+            return;
+        }
+    }
+}
 /* USER CODE END 4 */
 
 /**

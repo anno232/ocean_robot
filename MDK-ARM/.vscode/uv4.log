@@ -1,0 +1,59 @@
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'D:\keil5\ARM\ARMCC\Bin'
+Build target 'CtrBoard'
+compiling lcd.c...
+..\User\lcdfont.h(406): error:  #8: missing closing quote
+  "è¾?", 0x82,0x00,0x84,0x00,0x80,0x00,0xF0,0x07,0x87,0x00,0x84,0x00,
+..\User\lcdfont.h(407): error:  #253: expected a ","
+..\User\lcdfont.h(410): error:  #8: missing closing quote
+  "å¦?", 0x84,0x00,0x84,0x00,0x84,0x02,0xAF,0x04,0xAA,0x04,0xAA,0x04,
+..\User\lcdfont.h(411): error:  #253: expected a ","
+..\User\lcdfont.h(414): error:  #8: missing closing quote
+  "ç§?", 0x08,0x01,0x27,0x01,0x44,0x01,0x04,0x01,0x3F,0x01,0x44,0x01,
+..\User\lcdfont.h(415): error:  #253: expected a ","
+..\User\lcdfont.h(418): warning:  #144-D: a value of type "char *" cannot be used to initialize an entity of type "unsigned char"
+  "æŠ€", 0x84,0x00,0x84,0x00,0xF4,0x07,0x8F,0x00,0x84,0x00,0xF4,0x03,
+..\User\lcdfont.h(418): error:  #69: integer conversion resulted in truncation
+  "æŠ€", 0x84,0x00,0x84,0x00,0xF4,0x07,0x8F,0x00,0x84,0x00,0xF4,0x03,
+..\User\lcdfont.h(434): error:  #8: missing closing quote
+  "è¾?",
+..\User\lcdfont.h(435): error:  #253: expected a ","
+..\User\lcdfont.h(438): error:  #8: missing closing quote
+  "å¦?",
+..\User\lcdfont.h(439): error:  #253: expected a ","
+..\User\lcdfont.h(442): error:  #8: missing closing quote
+  "ç§?", 
+..\User\lcdfont.h(443): error:  #253: expected a ","
+..\User\lcdfont.h(446): warning:  #144-D: a value of type "char *" cannot be used to initialize an entity of type "unsigned char"
+  "æŠ€",
+..\User\lcdfont.h(446): error:  #69: integer conversion resulted in truncation
+  "æŠ€",
+..\User\lcdfont.h(462): error:  #8: missing closing quote
+  "è¾?", 
+..\User\lcdfont.h(463): error:  #253: expected a ","
+..\User\lcdfont.h(469): error:  #8: missing closing quote
+  "å¦?",
+..\User\lcdfont.h(470): error:  #253: expected a ","
+..\User\lcdfont.h(476): error:  #8: missing closing quote
+  "ç§?",
+..\User\lcdfont.h(477): error:  #253: expected a ","
+..\User\lcdfont.h(483): warning:  #144-D: a value of type "char *" cannot be used to initialize an entity of type "unsigned char"
+  "æŠ€", 
+..\User\lcdfont.h(483): error:  #69: integer conversion resulted in truncation
+  "æŠ€", 
+..\User\lcdfont.h(503): error:  #8: missing closing quote
+  "è¾?", 
+..\User\lcdfont.h(504): error:  #253: expected a ","
+..\User\lcdfont.h(513): error:  #8: missing closing quote
+  "å¦?", 
+..\User\lcdfont.h(514): error:  #253: expected a ","
+..\User\lcdfont.h(523): error:  #8: missing closing quote
+  "ç§?", 
+..\User\lcdfont.h(524): error:  #253: expected a ","
+..\User\lcdfont.h(533): warning:  #144-D: a value of type "char *" cannot be used to initialize an entity of type "unsigned char"
+  "æŠ€", 
+..\User\lcdfont.h(533): error:  #69: integer conversion resulted in truncation
+  "æŠ€", 
+..\User\lcd.c: 4 warnings, 28 errors
+"CtrBoard\CtrBoard.axf" - 28 Error(s), 4 Warning(s).
+Target not created.
+Build Time Elapsed:  00:00:06
