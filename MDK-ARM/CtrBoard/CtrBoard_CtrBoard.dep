@@ -48,7 +48,7 @@ I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_tim_ex.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h)(0x68FC737C)
 I (D:\keil5\ARM\ARMCLANG\include\string.h)(0x5F36D0A4)
-F (../Core/Src/main.c)(0x6AC38336)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/main.o -MD)
+F (../Core/Src/main.c)(0x6AC7946B)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/main.o -MD)
 I (..\Core\Inc\main.h)(0x6AA278B9)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal.h)(0x68FC737B)
 I (..\Core\Inc\stm32h7xx_hal_conf.h)(0x6AA26D7E)
@@ -113,7 +113,7 @@ I (..\Core\Inc\stp23l.h)(0x6AA7C007)
 I (..\User\lcd.h)(0x69DF13A1)
 I (..\User\pic.h)(0x69DF13A1)
 I (..\APP\app_laser.h)(0x6AA78F3C)
-I (..\User\bsp_encoder.h)(0x6A3293F8)
+I (..\User\bsp_encoder.h)(0x6AC771EC)
 F (../Core/Src/gpio.c)(0x6AA278B7)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/gpio.o -MD)
 I (..\Core\Inc\gpio.h)(0x69ABE557)
 I (..\Core\Inc\main.h)(0x6AA278B9)
@@ -1717,7 +1717,7 @@ I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_tim.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_tim_ex.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h)(0x68FC737C)
-F (..\User\bsp_fdcan.c)(0x6ABBD812)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/bsp_fdcan.o -MD)
+F (..\User\bsp_fdcan.c)(0x6AC78E33)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/bsp_fdcan.o -MD)
 I (..\User\bsp_fdcan.h)(0x69ABE557)
 I (..\Core\Inc\main.h)(0x6AA278B9)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal.h)(0x68FC737B)
@@ -1765,7 +1765,7 @@ I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h)(0x68FC737C)
 I (..\Core\Inc\fdcan.h)(0x69BA833A)
 I (..\MATLAB\bsp_dji.h)(0x69281AB9)
-I (..\User\bsp_encoder.h)(0x6A3293F8)
+I (..\User\bsp_encoder.h)(0x6AC771EC)
 F (..\User\dm_motor_ctrl.c)(0x6AC37DAB)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/dm_motor_ctrl.o -MD)
 I (..\User\dm_motor_drv.h)(0x6AC38429)
 I (..\Core\Inc\main.h)(0x6AA278B9)
@@ -2018,8 +2018,8 @@ I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h)(0x68FC737C)
 I (..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h)(0x68FC737C)
 I (..\Core\Inc\spi.h)(0x6AA26D7D)
 I (..\User\lcdfont.h)(0x6AA79BB3)
-F (..\User\bsp_encoder.c)(0x6A3293F8)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/bsp_encoder.o -MD)
-I (..\User\bsp_encoder.h)(0x6A3293F8)
+F (..\User\bsp_encoder.c)(0x6AC771EC)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-3 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -I ../Core/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc -I ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32H7xx/Include -I ../Drivers/CMSIS/Include -I ../User -I ../MATLAB -I ../APP-I./RTE/_CtrBoard-ID:/keil5/packs/ARM/CMSIS/5.7.0/CMSIS/Core/Include-D__UVISION_VERSION="533" -D_RTE_ -DSTM32H723xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32H723xx-o ctrboard/bsp_encoder.o -MD)
+I (..\User\bsp_encoder.h)(0x6AC771EC)
 I (D:\keil5\ARM\ARMCLANG\include\stdint.h)(0x5F36D0A8)
 I (..\Core\Inc\fdcan.h)(0x69BA833A)
 I (..\Core\Inc\main.h)(0x6AA278B9)

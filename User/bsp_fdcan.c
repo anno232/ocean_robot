@@ -15,33 +15,70 @@ extern encoder_t encoder[3][2];
 **/
 void bsp_can_init(void)
 {
-	
-	can_filter_init();
-	HAL_FDCAN_Start(&hfdcan1);                               //开启FDCAN
-	HAL_FDCAN_Start(&hfdcan2);                               // 开启FDCAN2
-	HAL_FDCAN_Start(&hfdcan3);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_WATERMARK, 0);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO1_WATERMARK, 0);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_BUFFER_NEW_MESSAGE, 0);
-	HAL_FDCAN_ActivateNotification(&hfdcan1,
-                                       0 | FDCAN_IT_RX_FIFO0_WATERMARK | FDCAN_IT_RX_FIFO0_WATERMARK
-                                           | FDCAN_IT_TX_COMPLETE | FDCAN_IT_TX_FIFO_EMPTY | FDCAN_IT_BUS_OFF
-                                           | FDCAN_IT_ARB_PROTOCOL_ERROR | FDCAN_IT_DATA_PROTOCOL_ERROR
-                                           | FDCAN_IT_ERROR_PASSIVE | FDCAN_IT_ERROR_WARNING,
-                                       0x00000F00);
-    	HAL_FDCAN_ActivateNotification(&hfdcan2,
-									   0 | FDCAN_IT_RX_FIFO0_WATERMARK | FDCAN_IT_RX_FIFO0_WATERMARK
-										   | FDCAN_IT_TX_COMPLETE | FDCAN_IT_TX_FIFO_EMPTY | FDCAN_IT_BUS_OFF
-										   | FDCAN_IT_ARB_PROTOCOL_ERROR | FDCAN_IT_DATA_PROTOCOL_ERROR
-										   | FDCAN_IT_ERROR_PASSIVE | FDCAN_IT_ERROR_WARNING,
-									   0x00000F00);
-    	HAL_FDCAN_ActivateNotification(&hfdcan3,
-									   0 | FDCAN_IT_RX_FIFO0_WATERMARK | FDCAN_IT_RX_FIFO0_WATERMARK
-										   | FDCAN_IT_TX_COMPLETE | FDCAN_IT_TX_FIFO_EMPTY | FDCAN_IT_BUS_OFF
-										   | FDCAN_IT_ARB_PROTOCOL_ERROR | FDCAN_IT_DATA_PROTOCOL_ERROR
-										   | FDCAN_IT_ERROR_PASSIVE | FDCAN_IT_ERROR_WARNING,
-									   0x00000F00);							   
+    /* Configure filters before starting the FDCAN peripherals. */
+    can_filter_init();
 
+    /* Start all FDCAN peripherals and stop on the first failure. */
+    if (HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    if (HAL_FDCAN_Start(&hfdcan2) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    if (HAL_FDCAN_Start(&hfdcan3) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    /* Enable FDCAN1 receive and error notifications. */
+    if (HAL_FDCAN_ActivateNotification(
+            &hfdcan1,
+            FDCAN_IT_RX_FIFO0_WATERMARK |
+            FDCAN_IT_TX_COMPLETE |
+            FDCAN_IT_TX_FIFO_EMPTY |
+            FDCAN_IT_BUS_OFF |
+            FDCAN_IT_ARB_PROTOCOL_ERROR |
+            FDCAN_IT_DATA_PROTOCOL_ERROR |
+            FDCAN_IT_ERROR_PASSIVE |
+            FDCAN_IT_ERROR_WARNING,
+            0x00000F00U) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    /* Enable FDCAN2 receive and error notifications. */
+    if (HAL_FDCAN_ActivateNotification(
+            &hfdcan2,
+            FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
+            FDCAN_IT_RX_FIFO0_MESSAGE_LOST |
+            FDCAN_IT_BUS_OFF |
+            FDCAN_IT_ARB_PROTOCOL_ERROR |
+            FDCAN_IT_ERROR_PASSIVE |
+            FDCAN_IT_ERROR_WARNING,
+            0U) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    /* Enable FDCAN3 receive and error notifications. */
+    if (HAL_FDCAN_ActivateNotification(
+            &hfdcan3,
+            FDCAN_IT_RX_FIFO0_WATERMARK |
+            FDCAN_IT_TX_COMPLETE |
+            FDCAN_IT_TX_FIFO_EMPTY |
+            FDCAN_IT_BUS_OFF |
+            FDCAN_IT_ARB_PROTOCOL_ERROR |
+            FDCAN_IT_DATA_PROTOCOL_ERROR |
+            FDCAN_IT_ERROR_PASSIVE |
+            FDCAN_IT_ERROR_WARNING,
+            0x00000F00U) != HAL_OK)
+    {
+        Error_Handler();
+    }
 }
 /**
 ************************************************************************
@@ -68,8 +105,7 @@ void can_filter_init(void)
 	//拒绝接收匹配不成功的标准ID和扩展ID,不接受远程帧
 	HAL_FDCAN_ConfigGlobalFilter(&hfdcan1,FDCAN_REJECT,FDCAN_REJECT,FDCAN_REJECT_REMOTE,FDCAN_REJECT_REMOTE);
 	HAL_FDCAN_ConfigFifoWatermark(&hfdcan1, FDCAN_CFG_RX_FIFO0, 1);
-//	HAL_FDCAN_ConfigFifoWatermark(&hfdcan1, FDCAN_CFG_RX_FIFO1, 1);
-//	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_TX_COMPLETE, FDCAN_TX_BUFFER0);
+
 
     // ========== 配置 FDCAN2 ==========
     HAL_FDCAN_ConfigFilter(&hfdcan2,&fdcan_filter); 		 				  
@@ -248,26 +284,39 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 		fdcan1_rx_callback();
     }
 
-	if (hfdcan == &hfdcan2)
+    if (hfdcan == &hfdcan2)
     {
-		//fdcan2_rx_callback();
-		FDCAN_RxHeaderTypeDef fdcan_rx_header;
-       uint8_t fdcan_rx_data[8] = {0};
-  if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &fdcan_rx_header, fdcan_rx_data) == HAL_OK)
-  {
-    uint16_t id = fdcan_rx_header.Identifier;
+        FDCAN_RxHeaderTypeDef header;
+        uint8_t data[8];
 
-		if(id >= CAN_ID_DJI_M0 && id <= CAN_ID_DJI_M7)
-    {
-      uint8_t i = id - CAN_ID_DJI_M0;
-      motor_update_dji(&motor_dji[1][i], fdcan_rx_data);
-      circle_cc_dji(&motor_dji[1][i]);
-    }
-		else if(id >= CAN_ID_ENCODER_0 && id <= CAN_ID_ENCODER_7)
-    {
-      encoder_update(&encoder[0][id - CAN_ID_ENCODER_0], fdcan_rx_data);
-    }
-  }
+        /* Drain all frames: DJI and encoder replies share this FIFO. */
+        while (HAL_FDCAN_GetRxFifoFillLevel(hfdcan, FDCAN_RX_FIFO0) != 0U)
+        {
+            if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &header, data) != HAL_OK)
+            {
+                break;
+            }
+            if (header.IdType != FDCAN_STANDARD_ID ||
+                header.RxFrameType != FDCAN_DATA_FRAME)
+            {
+                continue;
+            }
+            if (header.Identifier >= CAN_ID_DJI_M0 &&
+                header.Identifier <= CAN_ID_DJI_M7 &&
+                header.DataLength == FDCAN_DLC_BYTES_8)
+            {
+                uint8_t index = header.Identifier - CAN_ID_DJI_M0;
+                motor_update_dji(&motor_dji[1][index], data);
+                circle_cc_dji(&motor_dji[1][index]);
+            }
+            else if (header.Identifier == encoder[0][0].id)
+            {
+                if (header.DataLength >= FDCAN_DLC_BYTES_7)
+                {
+                    encoder_update(&encoder[0][0], data);
+                }
+            }
+        }
     }
 
 	if (hfdcan == &hfdcan3)

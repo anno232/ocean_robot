@@ -1,6 +1,6 @@
 #include "bsp_encoder.h"
-//注意使用的款式，目前实验室的两个都是16圈绝对值、10bit分辨率
-//强烈建议使用前设置ecd值为最大值的一半（比如16圈*1024分辨率/2），而不是0（因为该编码器值为无符号）
+// Single-turn absolute encoder, 1024 counts/revolution.
+// Keep the returned position unchanged; no software zero offset.
 
 #define PI 3.14159265358979f
 
@@ -8,9 +8,18 @@ FDCAN_TxHeaderTypeDef fdcan_tx_header_encoder;
 encoder_t encoder[3][2];
 
 void fdcan_send_encoder(FDCAN_HandleTypeDef *hfdcan, uint16_t id, uint8_t *data, uint32_t len){
+  if (len != 4U && len != 8U)
+  {
+    return;
+  }
   fdcan_tx_header_encoder.Identifier = id;
   fdcan_tx_header_encoder.IdType = FDCAN_STANDARD_ID;
   fdcan_tx_header_encoder.TxFrameType = FDCAN_DATA_FRAME;
+  fdcan_tx_header_encoder.FDFormat = FDCAN_CLASSIC_CAN;
+  fdcan_tx_header_encoder.BitRateSwitch = FDCAN_BRS_OFF;
+  fdcan_tx_header_encoder.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+  fdcan_tx_header_encoder.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+  fdcan_tx_header_encoder.MessageMarker = 0U;
 
   if(len<=4)
 		fdcan_tx_header_encoder.DataLength = FDCAN_DLC_BYTES_4;
@@ -36,14 +45,40 @@ void encoder_read(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder)
   data[1] = encoder->id;
   data[2] = 0x01;
   data[3] = 0x00;
-  
+
+  fdcan_send_encoder(hfdcan, encoder->id, data, 4);
+}
+
+void encoder_set_zero(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder)
+{
+  uint8_t data[4];
+  data[0] = 0x04;
+  data[1] = encoder->id;
+  data[2] = 0x06;
+  data[3] = 0x00;
+
   fdcan_send_encoder(hfdcan, encoder->id, data, 4);
 }
 
 void encoder_update(encoder_t *encoder, uint8_t *data)
 {
-  encoder->ecd_abs = (data[6]<<24) | (data[5]<<16) | (data[4]<<8) | data[3];
-  encoder->ecd_rel = (int32_t)(encoder->ecd_abs - 8192);
-  encoder->ang_deg = (float)encoder->ecd_rel * 360.0f / 1024.0f; // 10bit分辨率
-  encoder->ang_rad = (float)encoder->ecd_rel * 2.0f * PI / 1024.0f;
+  uint32_t position;
+
+  /* Only position replies (FUNC 0x01) contain the four-byte count. */
+  if (data[0] != 0x07 || data[1] != encoder->id || data[2] != 0x01)
+  {
+    return;
+  }
+
+  position = ((uint32_t)data[6] << 24) | ((uint32_t)data[5] << 16) |
+             ((uint32_t)data[4] << 8) | (uint32_t)data[3];
+  if (position >= 1024U)
+  {
+    return;
+  }
+
+  encoder->ecd_abs = position;
+  encoder->ecd_rel = (int32_t)position;
+  encoder->ang_deg = (float)position * 360.0f / 1024.0f;
+  encoder->ang_rad = (float)position * 2.0f * PI / 1024.0f;
 }

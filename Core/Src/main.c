@@ -192,10 +192,10 @@ int main(void)
 	dm_motor_init();
 
   lidar_init();//激光初始化
-  encoder_init(&encoder[0][0], CAN_ID_ENCODER_5);//编码器初始化(16圈绝对值,10bit)
+  encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
   
   
-	LCD_Init();//LCD初始化
+	LCD_Init();//LCD初始化 240*280
 	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
 	
 	HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
@@ -255,8 +255,11 @@ int main(void)
     LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
     LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
   
-    LCD_ShowIntNum(50, 200, lidar_get_distance(0), 5, WHITE, BLACK, 32);
-    // LCD_ShowFloatNum(100, 220, encoder[0][0].ang_deg, 6, 1, WHITE, BLACK, 16);  /* 编码器角度(度) */
+    LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
+    LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
+
+    LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
+    LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
 		
     /* USER CODE END WHILE */
 

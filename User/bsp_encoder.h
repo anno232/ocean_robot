@@ -13,6 +13,7 @@ typedef struct{
 
 typedef enum
 {
+  CAN_ID_ENCODER_test = 0x01,
   CAN_ID_ENCODER_0  = 0x30,
   CAN_ID_ENCODER_1  = 0x31,
   CAN_ID_ENCODER_2  = 0x32,
@@ -22,6 +23,7 @@ typedef enum
   CAN_ID_ENCODER_6  = 0x36,
   CAN_ID_ENCODER_7  = 0x37,
 
+  MASTER_ID_ENCODER_test = 0x01,
   MASTER_ID_ENCODER_0  = 0x30,
   MASTER_ID_ENCODER_1  = 0x31,
   MASTER_ID_ENCODER_2  = 0x32,
@@ -35,6 +37,7 @@ typedef enum
 void fdcan_send_encoder(FDCAN_HandleTypeDef *hfdcan, uint16_t id, uint8_t *data, uint32_t len);
 void encoder_init(encoder_t *encoder, uint8_t id);
 void encoder_read(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder);
+void encoder_set_zero(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder);
 void encoder_update(encoder_t *encoder, uint8_t *data);
 
 #endif /* __BSP_ENCODER_H__ */

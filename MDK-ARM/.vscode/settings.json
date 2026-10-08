@@ -8,6 +8,7 @@
         "pid_model_system.h": "c",
         "bsp_dji.h": "c",
         "bsp_matlab_ctrl.h": "c",
-        "bsp_encoder.h": "c"
+        "bsp_encoder.h": "c",
+        "stdint.h": "c"
     }
 }

@@ -218,7 +218,17 @@
         <Ww>
           <count>11</count>
           <WinNumber>1</WinNumber>
-          <ItemText>encoder[0][0]</ItemText>
+          <ItemText>encoder[0][0],0x0A</ItemText>
+        </Ww>
+        <Ww>
+          <count>12</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>encoder[0][0].ecd_abs</ItemText>
+        </Ww>
+        <Ww>
+          <count>13</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>encoder_can_debug,0x0A</ItemText>
         </Ww>
       </WatchWindow1>
       <WatchWindow2>
