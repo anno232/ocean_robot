@@ -1,8 +1,10 @@
 #include "bsp_fdcan.h"
 #include "bsp_dji.h"
+#include "bsp_encoder.h"
 
 
 extern motor_dji_t motor_dji[3][8];
+extern encoder_t encoder[3][2];
 /**
 ************************************************************************
 * @brief:      	bsp_can_init(void)
@@ -260,6 +262,10 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
       uint8_t i = id - CAN_ID_DJI_M0;
       motor_update_dji(&motor_dji[1][i], fdcan_rx_data);
       circle_cc_dji(&motor_dji[1][i]);
+    }
+		else if(id >= CAN_ID_ENCODER_0 && id <= CAN_ID_ENCODER_7)
+    {
+      encoder_update(&encoder[0][id - CAN_ID_ENCODER_0], fdcan_rx_data);
     }
   }
     }

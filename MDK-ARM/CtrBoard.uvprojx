@@ -313,7 +313,7 @@
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
-            <Optim>2</Optim>
+            <Optim>1</Optim>
             <oTime>0</oTime>
             <SplitLS>0</SplitLS>
             <OneElfS>1</OneElfS>
@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32H723xx</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../User;../MATLAB</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../User;../MATLAB;..\APP</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -985,6 +985,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\lcd.c</FilePath>
             </File>
+            <File>
+              <FileName>bsp_encoder.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\bsp_encoder.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1004,6 +1009,16 @@
               <FileName>PID_MODEL_SYSTEM.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\MATLAB\PID_MODEL_SYSTEM.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>APP</GroupName>
+          <Files>
+            <File>
+              <FileName>app_laser.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\APP\app_laser.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -2,6 +2,12 @@
     "files.associations": {
         "usart.h": "c",
         "stp23l.h": "c",
-        "pic.h": "c"
+        "pic.h": "c",
+        "app_laser.h": "c",
+        "controller.h": "c",
+        "pid_model_system.h": "c",
+        "bsp_dji.h": "c",
+        "bsp_matlab_ctrl.h": "c",
+        "bsp_encoder.h": "c"
     }
 }

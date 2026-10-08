@@ -23,30 +23,13 @@ motor_t motor[num];
 **/
 void dm_motor_init(void)
 {
-	// 初始化Motor1和Motor2的电机结构
-	memset(&motor[Motor1], 0, sizeof(motor[Motor1]));
-	memset(&motor[Motor2], 0, sizeof(motor[Motor2]));
-	memset(&motor[Motor3], 0, sizeof(motor[Motor3]));
-	memset(&motor[Motor4], 0, sizeof(motor[Motor4]));
-	memset(&motor[Motor5], 0, sizeof(motor[Motor5]));
-	memset(&motor[Motor6], 0, sizeof(motor[Motor6]));
-	memset(&motor[Motor7], 0, sizeof(motor[Motor7]));
-	memset(&motor[Motor8], 0, sizeof(motor[Motor8]));
-	memset(&motor[Motor9], 0, sizeof(motor[Motor9]));
-	memset(&motor[Motor10], 0, sizeof(motor[Motor10]));
-	memset(&motor[Motor11], 0, sizeof(motor[Motor11]));
-	memset(&motor[Motor12], 0, sizeof(motor[Motor12]));
-	memset(&motor[Motor13], 0, sizeof(motor[Motor13]));
-	memset(&motor[Motor14], 0, sizeof(motor[Motor14]));
-	memset(&motor[Motor15], 0, sizeof(motor[Motor15]));
-	memset(&motor[Motor16], 0, sizeof(motor[Motor16]));
-	memset(&motor[Motor17], 0, sizeof(motor[Motor17]));
-
+	// 初始化Motor1
+	for(int i = 0; i < num; i++)
+	{
+		memset(&motor[i], 0, sizeof(motor[i]));
+	}
 	// memset(&motor[Motor3], 0, sizeof(motor[Motor3]));
-	// memset(&motor[Motor4], 0, sizeof(motor[Motor4]));
-	// memset(&motor[Motor5], 0, sizeof(motor[Motor5]));
-	// memset(&motor[Motor6], 0, sizeof(motor[Motor6]));
-
+	
 	// 设置Motor1的电机信息
 	motor[Motor1].id = 0x01;       //0x08
 	motor[Motor1].mst_id = 0x21;	// 实际没有用上，只做标识作用
@@ -110,14 +93,14 @@ void dm_motor_init(void)
 	motor[Motor5].mst_id = 0x25;	// 实际没有用上，只做标识作用
 	motor[Motor5].tmp.read_flag = 1;
 	motor[Motor5].ctrl.mode 	= spd_mode;
-	motor[Motor5].ctrl.vel_set 	= 2.0f;
+	motor[Motor5].ctrl.vel_set 	= 0.0f;
 	motor[Motor5].ctrl.pos_set 	= 0.0f;
 	motor[Motor5].ctrl.tor_set 	= 0.0f;
 	motor[Motor5].ctrl.cur_set 	= 0.0f;
 	motor[Motor5].ctrl.kp_set 	= 0.0f;
 	motor[Motor5].ctrl.kd_set 	= 0.0f;
-	motor[Motor5].tmp.PMAX		= 12.5f;
-	motor[Motor5].tmp.VMAX		= 30.0f;
+	motor[Motor5].tmp.PMAX		= 157.0f; //改动
+	motor[Motor5].tmp.VMAX		= 50.0f;
 	motor[Motor5].tmp.TMAX		= 10.0f;
 
 	motor[Motor6].id = 0x06;       //0x08
@@ -290,23 +273,8 @@ void dm_motor_init(void)
 	motor[Motor17].tmp.TMAX		= 10.0f;
 
 	
-	
 
 
-	// // 设置Motor1的电机信息
-	// motor[Motor1].id = 0x01;       //0x08
-	// motor[Motor1].mst_id = 0x00;	// 实际没有用上，只做标识作用
-	// motor[Motor1].tmp.read_flag = 1;
-	// motor[Motor1].ctrl.mode 	= pos_mode;
-	// motor[Motor1].ctrl.vel_set 	= 1.0f;
-	// motor[Motor1].ctrl.pos_set 	= 6.28f;
-	// motor[Motor1].ctrl.tor_set 	= 0.0f;
-	// motor[Motor1].ctrl.cur_set 	= 0.02f;
-	// motor[Motor1].ctrl.kp_set 	= 0.0f;
-	// motor[Motor1].ctrl.kd_set 	= 0.0f;
-	// motor[Motor1].tmp.PMAX		= 12.5f;
-	// motor[Motor1].tmp.VMAX		= 30.0f;
-	// motor[Motor1].tmp.TMAX		= 10.0f;
 }
 /**
 ************************************************************************
@@ -499,7 +467,6 @@ void fdcan3_rx_callback(void)
 	{
 		case 0x29: dm_motor_fbdata(&motor[Motor9], rx_data); receive_motor_data(&motor[Motor9], rx_data); break;
 		case 0x30: dm_motor_fbdata(&motor[Motor10], rx_data); receive_motor_data(&motor[Motor10], rx_data); break;
-		
 		case 0x31: dm_motor_fbdata(&motor[Motor11], rx_data); receive_motor_data(&motor[Motor11], rx_data); break;
 		case 0x32: dm_motor_fbdata(&motor[Motor12], rx_data); receive_motor_data(&motor[Motor12], rx_data); break;
 		case 0x33: dm_motor_fbdata(&motor[Motor13], rx_data); receive_motor_data(&motor[Motor13], rx_data); break;

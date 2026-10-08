@@ -14,6 +14,10 @@
 #define KD_MIN 0.0f
 #define KD_MAX 5.0f
 
+/* DM motor electronic multi-turn position parameters. */
+#define DM_MOTOR_REDUCTION_RATIO 25.0f
+#define DM_MOTOR_TWO_PI           6.28318530717958647692f
+
 typedef enum
 {
     Motor1,
@@ -180,6 +184,14 @@ typedef struct
     float kd_set;
 } motor_ctrl_t;
 
+typedef struct{
+    float position_last;
+	float motor_total_position;
+	float output_total_position;
+	float output_turns;
+	uint8_t position_initialized;
+} motor_turns_t;
+
 typedef struct
 {
     uint16_t id;
@@ -187,6 +199,8 @@ typedef struct
     motor_fbpara_t para;
     motor_ctrl_t ctrl;
 	esc_inf_t tmp;
+    motor_turns_t turns;
+
 } motor_t;
 
 
@@ -199,6 +213,7 @@ void dm_motor_disable(hcan_t* hcan, motor_t *motor);
 void dm_motor_clear_para(motor_t *motor);
 void dm_motor_clear_err(hcan_t* hcan, motor_t *motor);
 void dm_motor_fbdata(motor_t *motor, uint8_t *rx_data);
+void dm_motor_update_multi_turn_position(motor_t *motor);
 
 void enable_motor_mode(hcan_t* hcan, uint16_t motor_id, uint16_t mode_id);
 void disable_motor_mode(hcan_t* hcan, uint16_t motor_id, uint16_t mode_id);

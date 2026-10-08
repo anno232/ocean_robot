@@ -151,10 +151,51 @@ void dm_motor_fbdata(motor_t *motor, uint8_t *rx_data)
 	motor->para.v_int=(rx_data[3]<<4)|(rx_data[4]>>4);
 	motor->para.t_int=((rx_data[4]&0xF)<<8)|rx_data[5];
 	motor->para.pos = uint_to_float(motor->para.p_int, -motor->tmp.PMAX, motor->tmp.PMAX, 16); // (-12.5,12.5)
+	dm_motor_update_multi_turn_position(motor);
 	motor->para.vel = uint_to_float(motor->para.v_int, -motor->tmp.VMAX, motor->tmp.VMAX, 12); // (-45.0,45.0)
 	motor->para.tor = uint_to_float(motor->para.t_int, -motor->tmp.TMAX, motor->tmp.TMAX, 12); // (-18.0,18.0)
 	motor->para.Tmos = (float)(rx_data[6]);
 	motor->para.Tcoil = (float)(rx_data[7]);
+}
+
+/**
+ * Accumulate the periodic motor position into a continuous electronic
+ * multi-turn position. The first valid feedback establishes the zero point.
+ */
+void dm_motor_update_multi_turn_position(motor_t *motor)
+{
+	float delta;
+	float pmax = motor->tmp.PMAX;
+
+	if (pmax <= 0.0f)
+	{
+		return;
+	}
+
+	if (!motor->turns.position_initialized)
+	{
+		motor->turns.position_last = motor->para.pos;
+		motor->turns.motor_total_position = 0.0f;
+		motor->turns.output_total_position = 0.0f;
+		motor->turns.output_turns = 0.0f;
+		motor->turns.position_initialized = 1U;
+		return;
+	}
+
+	delta = motor->para.pos - motor->turns.position_last;
+	if (delta > pmax)
+	{
+		delta -= 2.0f * pmax;
+	}
+	else if (delta < -pmax)
+	{
+		delta += 2.0f * pmax;
+	}
+
+	motor->turns.motor_total_position += delta;
+	motor->turns.output_total_position = motor->turns.motor_total_position / DM_MOTOR_REDUCTION_RATIO;
+	motor->turns.output_turns = motor->turns.output_total_position / DM_MOTOR_TWO_PI;
+	motor->turns.position_last = motor->para.pos;
 }
 
 /**

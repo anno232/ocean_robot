@@ -37,6 +37,8 @@
 #include "stp23l.h"
 #include "lcd.h"
 #include "pic.h"
+#include "app_laser.h"
+#include "bsp_encoder.h"
 
 
 
@@ -61,23 +63,13 @@
 
 /* USER CODE BEGIN PV */
 extern motor_dji_t motor_dji[3][8];
+extern encoder_t encoder[3][2];
 
 int32_t spd_dji = 0;
 int32_t spd_dji2 = 0;
 
-#define LIDAR_COUNT  1  // 7/10
+
 uint16_t adc_val[1];
-
-
-STP23L_Handle lidar[STP23L_MAX_LIDAR];
-static uint8_t lidar_rx[STP23L_MAX_LIDAR];
-
-
-
-/* 雷达ID → UART句柄映射 */
-static UART_HandleTypeDef* const lidar_uart[] = { 
-    &huart10,
-};
 
 
 /* USER CODE END PV */
@@ -100,18 +92,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 		//   // read_all_motor_data(&motor[Motor1]);
 		
 		// // if(motor[Motor1].tmp.read_flag == 0)
-      speed_control();
+      // speed_control();   //暂时覆盖掉
       dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
       dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
       dm_motor_ctrl_send(&hfdcan1, &motor[Motor3]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);
-      
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);     
 			dm_motor_ctrl_send(&hfdcan1, &motor[Motor5]);
       dm_motor_ctrl_send(&hfdcan1, &motor[Motor6]);
       dm_motor_ctrl_send(&hfdcan1, &motor[Motor7]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]);
-
-      
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]); 
       dm_motor_ctrl_send(&hfdcan3, &motor[Motor9]);
       dm_motor_ctrl_send(&hfdcan3, &motor[Motor10]);
       dm_motor_ctrl_send(&hfdcan3, &motor[Motor11]);
@@ -122,19 +111,26 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       dm_motor_ctrl_send(&hfdcan3, &motor[Motor16]);
 
       dm_motor_ctrl_send(&hfdcan3, &motor[Motor17]);
-
-
     //  motor_dji[1][0].target = spd_dji;
     //  motor_dji[1][1].target = spd_dji2;
-
-
       matlab_motor_inport_update();
       PID_MODEL_SYSTEM_step();
       matlab_motor_outport_update();
       
       fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);
 
-      
+    // static uint32_t lidar_query_cnt = 0;
+    // if (++lidar_query_cnt >= 100) {          /* 1kHz / 100 = 10Hz */
+    // lidar_query_cnt = 0;
+    // STP23L_SendGetDistance(&huart10);    /* main.c 已 include stp23l.h */
+    // }
+
+    /* 每 100ms 读一次编码器 */
+    static uint32_t enc_query_cnt = 0;
+    if (++enc_query_cnt >= 100) {
+        enc_query_cnt = 0;
+        encoder_read(&hfdcan2, &encoder[0][0]);
+    }
 	}
 }
 /* USER CODE END 0 */
@@ -186,7 +182,7 @@ int main(void)
 
 	power(1);
 
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, 1);//开启对外5v
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, 1);//开启对外5v  使用激光请务必接电池
 	HAL_Delay(1000);
 	bsp_fdcan_set_baud(&hfdcan1, CAN_FD_BRS, CAN_BR_4M);
   bsp_fdcan_set_baud(&hfdcan2, CAN_CLASS, CAN_BR_1M);// fdcan2
@@ -195,13 +191,10 @@ int main(void)
 	bsp_can_init();
 	dm_motor_init();
 
-   /* 初始化所有激光 */
-  for (int i = 0; i < LIDAR_COUNT; i++) {
-      STP23L_Init(&lidar[i], NULL);
-      HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
-      
-  }
-  // 开启LCD背光
+  lidar_init();//激光初始化
+  encoder_init(&encoder[0][0], CAN_ID_ENCODER_5);//编码器初始化(16圈绝对值,10bit)
+  
+  
 	LCD_Init();//LCD初始化
 	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
 	
@@ -226,48 +219,45 @@ int main(void)
  	// save_motor_data(motor[Motor9].id, 10);
   // HAL_Delay(30);
 
-	HAL_Delay(100);
-  dm_motor_enable(&hfdcan1, &motor[Motor1]);
-  dm_motor_enable(&hfdcan1, &motor[Motor2]);
-  dm_motor_enable(&hfdcan1, &motor[Motor3]);
-  dm_motor_enable(&hfdcan1, &motor[Motor4]);
 
-  dm_motor_enable(&hfdcan1, &motor[Motor5]);
-  
-  dm_motor_enable(&hfdcan1, &motor[Motor6]);
+  for(int i = Motor1; i <= Motor8; i++){
+    dm_motor_enable(&hfdcan1, &motor[i]);
+    HAL_Delay(2);
+    dm_motor_enable(&hfdcan1, &motor[i]);
+    HAL_Delay(2);
+  }
 
-  dm_motor_enable(&hfdcan1, &motor[Motor7]);
-
-  dm_motor_enable(&hfdcan1, &motor[Motor8]);
-
-  dm_motor_enable(&hfdcan3, &motor[Motor9]);
-  dm_motor_enable(&hfdcan3, &motor[Motor10]);
-  dm_motor_enable(&hfdcan3, &motor[Motor11]);
-  dm_motor_enable(&hfdcan3, &motor[Motor12]);
-  HAL_Delay(20);
-
-  dm_motor_enable(&hfdcan3, &motor[Motor13]);
-  dm_motor_enable(&hfdcan3, &motor[Motor14]); 
-  dm_motor_enable(&hfdcan3, &motor[Motor15]);
-  dm_motor_enable(&hfdcan3, &motor[Motor16]);
-  dm_motor_enable(&hfdcan3, &motor[Motor17]);
+   for(int i = Motor9; i <= Motor17; i++){
+    dm_motor_enable(&hfdcan3, &motor[i]);
+    HAL_Delay(2);
+    dm_motor_enable(&hfdcan3, &motor[i]);
+    HAL_Delay(2);
+  }
 
 
-	// HAL_Delay(1000);
 	HAL_TIM_Base_Start_IT(&htim3);
-//	read_all_motor_data(&motor[Motor1]);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    LCD_ShowString(120, 72,(uint8_t *)"dmBot", BRRED, BLACK, 24, 0);
-		LCD_ShowChinese(84, 100, (uint8_t *)"达妙科技", WHITE, BLACK, 32, 0);
-		LCD_DrawLine(10, 0, 10,  280,WHITE);
-		LCD_DrawLine(270,0, 270, 280,WHITE);
+    // LCD_ShowString(120, 72,(uint8_t *)"dmBot", BRRED, BLACK, 24, 0);
+		// LCD_ShowChinese(84, 100, (uint8_t *)"元神电机区区", LBBLUE, BLACK, 16, 0);
+		// LCD_DrawLine(10, 0, 10,  280,WHITE);
+		// LCD_DrawLine(270,0, 270, 280,WHITE);
 		LCD_ShowIntNum(50, 170, adc_val[0], 5, WHITE, BLACK, 32);
-		LCD_ShowPicture(180, 150, 80, 80, gImage_1);
+    // LCD_ShowChinese(84, 120, (uint8_t *)"距离", LBBLUE, BLACK, 16, 0);
+    LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);
+    LCD_ShowFloatNum(100, 40, motor[Motor5].para.tor, 7, 2, WHITE, BLACK, 16);
+
+    LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
+    LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
+  
+    LCD_ShowIntNum(50, 200, lidar_get_distance(0), 5, WHITE, BLACK, 32);
+    // LCD_ShowFloatNum(100, 220, encoder[0][0].ang_deg, 6, 1, WHITE, BLACK, 16);  /* 编码器角度(度) */
+		
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -336,26 +326,12 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-
-    for (int i = 0; i < LIDAR_COUNT; i++) {
-        if (huart == lidar_uart[i]) {
-            STP23L_FeedByte(&lidar[i], lidar_rx[i]);
-            HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
-            break;
-        }
-    }
+  lidar_uart_rx_cplt(huart);
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
- 
-    // Recover laser UARTs (IT mode)
-    for (int i = 0; i < LIDAR_COUNT; i++) {
-        if (huart->Instance == lidar_uart[i]->Instance) {
-            HAL_UART_Receive_IT(lidar_uart[i], &lidar_rx[i], 1);
-            return;
-        }
-    }
+    lidar_uart_error_cplt(huart);
 }
 /* USER CODE END 4 */
 
