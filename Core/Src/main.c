@@ -24,6 +24,7 @@
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
+#include "usb_device.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -39,6 +40,7 @@
 #include "pic.h"
 #include "app_laser.h"
 #include "bsp_encoder.h"
+#include "usbd_cdc_if.h"
 
 
 
@@ -62,14 +64,15 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-extern motor_dji_t motor_dji[3][8];
-extern encoder_t encoder[3][2];
 
 int32_t spd_dji = 0;
 int32_t spd_dji2 = 0;
 
 
 uint16_t adc_val[1];
+uint8_t message[] = "hello world!/r/n";
+
+uint32_t last_time = 0;
 
 
 /* USER CODE END PV */
@@ -176,6 +179,7 @@ int main(void)
   MX_USART10_UART_Init();
   MX_ADC1_Init();
   MX_SPI1_Init();
+  MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
 
   dbus_uart_init();
@@ -243,23 +247,30 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    // LCD_ShowString(120, 72,(uint8_t *)"dmBot", BRRED, BLACK, 24, 0);
-		// LCD_ShowChinese(84, 100, (uint8_t *)"元神电机区区", LBBLUE, BLACK, 16, 0);
-		// LCD_DrawLine(10, 0, 10,  280,WHITE);
-		// LCD_DrawLine(270,0, 270, 280,WHITE);
-		LCD_ShowIntNum(50, 170, adc_val[0], 5, WHITE, BLACK, 32);
-    // LCD_ShowChinese(84, 120, (uint8_t *)"距离", LBBLUE, BLACK, 16, 0);
-    LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);
-    LCD_ShowFloatNum(100, 40, motor[Motor5].para.tor, 7, 2, WHITE, BLACK, 16);
 
-    LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
-    LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
+		// LCD_ShowIntNum(50, 170, adc_val[0], 5, WHITE, BLACK, 32);
+    // // LCD_ShowChinese(84, 120, (uint8_t *)"距离", LBBLUE, BLACK, 16, 0);
+    // LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);
+    // LCD_ShowFloatNum(100, 40, motor[Motor5].para.tor, 7, 2, WHITE, BLACK, 16);
+
+    // LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
+    // LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
   
-    LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
-    LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
+    // LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
+    // LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
 
-    LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
-    LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
+    // LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
+    // LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
+
+    if(HAL_GetTick() - last_time > 1000){
+       CDC_Transmit_HS(message, sizeof(message));
+       last_time = HAL_GetTick();
+    }
+   
+
+
+
+
 		
     /* USER CODE END WHILE */
 
@@ -290,8 +301,9 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48|RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.HSI48State = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = 2;

@@ -42,11 +42,26 @@ ctrboard/main.o: ..\Core\Src\main.c ..\Core\Inc\main.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_tim_ex.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_ll_usb.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd_ex.h \
   ..\Core\Inc\adc.h ..\Core\Inc\main.h ..\Core\Inc\dma.h \
   ..\Core\Inc\fdcan.h ..\Core\Inc\spi.h ..\Core\Inc\tim.h \
-  ..\Core\Inc\usart.h ..\Core\Inc\gpio.h ..\User\bsp_fdcan.h \
-  ..\User\dm_motor_ctrl.h ..\User\dm_motor_drv.h ..\User\bsp_fdcan.h \
-  ..\MATLAB\bsp_dji.h ..\MATLAB\bsp_matlab_ctrl.h \
+  ..\Core\Inc\usart.h ..\USB_DEVICE\App\usb_device.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_def.h \
+  ..\USB_DEVICE\Target\usbd_conf.h \
+  D:\keil5\ARM\ARMCLANG\Bin\..\include\stdio.h \
+  D:\keil5\ARM\ARMCLANG\Bin\..\include\stdlib.h \
+  D:\keil5\ARM\ARMCLANG\Bin\..\include\string.h ..\Core\Inc\gpio.h \
+  ..\User\bsp_fdcan.h ..\User\dm_motor_ctrl.h ..\User\dm_motor_drv.h \
+  ..\User\bsp_fdcan.h ..\MATLAB\bsp_dji.h ..\MATLAB\bsp_matlab_ctrl.h \
   ..\MATLAB\PID_MODEL_SYSTEM.h ..\MATLAB\rtwtypes.h ..\User\controller.h \
   ..\User\uart_bsp.h ..\Core\Inc\stp23l.h ..\User\lcd.h ..\User\pic.h \
-  ..\APP\app_laser.h ..\User\bsp_encoder.h
+  ..\APP\app_laser.h ..\User\bsp_encoder.h \
+  ..\USB_DEVICE\App\usbd_cdc_if.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Class\CDC\Inc\usbd_cdc.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ioreq.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_def.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_core.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ioreq.h \
+  ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ctlreq.h

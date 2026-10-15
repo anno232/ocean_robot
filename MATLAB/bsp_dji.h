@@ -9,6 +9,8 @@
 #define FRONT 0
 #define LAST 1
 
+
+
 typedef enum{
   CAN_ID_DJI_FRONT = 0x200,
   CAN_ID_DJI_LAST = 0x1FF,
@@ -52,5 +54,7 @@ typedef struct
 void fdcan_send_dji(FDCAN_HandleTypeDef *hfdcan, int16_t motor1, int16_t motor2, int16_t motor3, int16_t motor4, uint8_t motor_id);
 void motor_update_dji(motor_dji_t *ptr, uint8_t *data);
 void circle_cc_dji(motor_dji_t *ptr);
+
+extern motor_dji_t motor_dji[3][8];
 
 #endif

@@ -42,6 +42,9 @@ ctrboard/dm_motor_ctrl.o: ..\User\dm_motor_ctrl.c ..\User\dm_motor_drv.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_tim_ex.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_uart_ex.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_ll_usb.h \
+  ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd_ex.h \
   ..\Core\Inc\fdcan.h ..\Core\Inc\main.h ..\User\bsp_fdcan.h \
   ..\User\dm_motor_ctrl.h D:\keil5\ARM\ARMCLANG\Bin\..\include\string.h \
   D:\keil5\ARM\ARMCLANG\Bin\..\include\stdbool.h ..\User\uart_bsp.h \

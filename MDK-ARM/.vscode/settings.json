@@ -9,6 +9,12 @@
         "bsp_dji.h": "c",
         "bsp_matlab_ctrl.h": "c",
         "bsp_encoder.h": "c",
-        "stdint.h": "c"
+        "stdint.h": "c",
+        "gpio.h": "c",
+        "usb_device.h": "c",
+        "dm_motor_ctrl.h": "c",
+        "usbd_def.h": "c",
+        "usbd_conf.h": "c",
+        "bsp_fdcan.h": "c"
     }
 }
