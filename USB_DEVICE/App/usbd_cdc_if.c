@@ -95,11 +95,6 @@ uint8_t UserRxBufferHS[APP_RX_DATA_SIZE];
 uint8_t UserTxBufferHS[APP_TX_DATA_SIZE];
 
 /* USER CODE BEGIN PRIVATE_VARIABLES */
-#define RX_BUFFER_SIZE 128
-uint8_t rx_buffer[RX_BUFFER_SIZE];
-volatile uint32_t rx_buffer_len = 0;
-volatile uint8_t rx_buffer_ready = 0; 
-
 /* USER CODE END PRIVATE_VARIABLES */
 
 /**
@@ -268,9 +263,7 @@ static int8_t CDC_Control_HS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
 static int8_t CDC_Receive_HS(uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 11 */
-  memcpy(rx_buffer, Buf, *Len);
-  rx_buffer_len = *Len;
-  rx_buffer_ready = 1;
+  pi_usb_receive_bytes(Buf, *Len);
 
   USBD_CDC_SetRxBuffer(&hUsbDeviceHS, &Buf[0]);
   USBD_CDC_ReceivePacket(&hUsbDeviceHS);

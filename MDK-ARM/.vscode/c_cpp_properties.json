@@ -15,6 +15,7 @@
                 "d:\\海洋机器人\\USB_DEVICE\\Target",
                 "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Core\\Inc",
                 "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Class\\CDC\\Inc",
+                "d:\\海洋机器人\\algorithm",
                 "d:\\海洋机器人\\MDK-ARM",
                 "d:\\海洋机器人\\Core\\Src",
                 "d:\\海洋机器人\\Drivers\\STM32H7xx_HAL_Driver\\Src",

@@ -41,6 +41,9 @@
 #include "app_laser.h"
 #include "bsp_encoder.h"
 #include "usbd_cdc_if.h"
+#include "pi_usb.h"
+#include "ws2812.h"
+#include "filter.h"
 
 
 
@@ -70,9 +73,10 @@ int32_t spd_dji2 = 0;
 
 
 uint16_t adc_val[1];
-uint8_t message[] = "hello world!/r/n";
 
-uint32_t last_time = 0;
+static uint32_t ws_color_tick = 0U;
+static uint8_t ws_color_index = 0U;
+static uint32_t adc_filter_tick = 0;
 
 
 /* USER CODE END PV */
@@ -180,9 +184,11 @@ int main(void)
   MX_ADC1_Init();
   MX_SPI1_Init();
   MX_USB_DEVICE_Init();
+  MX_SPI6_Init();
   /* USER CODE BEGIN 2 */
 
   dbus_uart_init();
+  pi_usb_init();
 
 	power(1);
 
@@ -199,7 +205,7 @@ int main(void)
   encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
   
   
-	LCD_Init();//LCD初始化 240*280
+	LCD_Init();//LCD初始化 240*280 记住了分辨率是240*280
 	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
 	
 	HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
@@ -247,8 +253,45 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    static uint32_t usb_display_tick = 0U;
+    static uint8_t usb_display_state = 0xFFU;
+    uint8_t usb_state;
+    static uint16_t adc_filtered = 0U;
 
-		// LCD_ShowIntNum(50, 170, adc_val[0], 5, WHITE, BLACK, 32);
+    pi_usb_process();
+
+    if ((HAL_GetTick() - usb_display_tick) >= 200U)
+    {
+      usb_display_tick = HAL_GetTick();
+      usb_state = pi_usb_link_alive();
+      if (usb_state != usb_display_state)
+      {
+        usb_display_state = usb_state;
+        if (usb_state != 0U)
+        {
+          LCD_ShowString(10, 10, (const uint8_t *)"USB: OK  ", GREEN, BLACK, 16, 0);
+        }
+        else
+        {
+          LCD_ShowString(10, 10, (const uint8_t *)"USB: WAIT", YELLOW, BLACK, 16, 0);
+        }
+      }
+    }
+
+    if(HAL_GetTick() - adc_filter_tick >= 10){
+      adc_filter_tick = HAL_GetTick();
+      uint16_t adc_raw = adc_val[0];
+      adc_filtered = adc_filter(adc_raw);
+
+    }
+
+
+    // char value[10];
+    // uint16_t len = sprintf(value, "%d\r\n" , adc_val[0]);
+    // CDC_Transmit_HS((uint8_t *)value, len);
+    // HAL_Delay(200);
+
+		LCD_ShowIntNum(10, 30, adc_filtered, 5, LIGHTGREEN, BLACK, 16);//
     // // LCD_ShowChinese(84, 120, (uint8_t *)"距离", LBBLUE, BLACK, 16, 0);
     // LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);
     // LCD_ShowFloatNum(100, 40, motor[Motor5].para.tor, 7, 2, WHITE, BLACK, 16);
@@ -262,12 +305,30 @@ int main(void)
     // LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
     // LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
 
-    if(HAL_GetTick() - last_time > 1000){
-       CDC_Transmit_HS(message, sizeof(message));
-       last_time = HAL_GetTick();
+    if (adc_val[0] < 100U)
+    {
+      WS2812_Ctrl(20U, 0U, 0U);
+      NVIC_SystemReset();
     }
    
-
+    /* Low-brightness red, yellow, green cycle without blocking USB processing. */
+    if ((HAL_GetTick() - ws_color_tick) >= 1000U)
+    {
+      ws_color_tick = HAL_GetTick();
+      switch (ws_color_index)
+      {
+        case 0U:
+          WS2812_Ctrl(0U, 0U, 20U);       /* red */
+          break;
+        case 1U:
+          WS2812_Ctrl(16U, 10U, 0U);      /* yellow */
+          break;
+        default:
+          WS2812_Ctrl(0U, 18U, 0U);       /* green */
+          break;
+      }
+      ws_color_index = (uint8_t)((ws_color_index + 1U) % 3U);
+    }
 
 
 
