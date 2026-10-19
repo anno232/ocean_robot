@@ -299,11 +299,11 @@ int main(void)
     // LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
     // LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
   
-    // LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
-    // LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
+    LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
+    LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
 
-    // LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
-    // LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
+    LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
+    LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
 
     if (adc_val[0] < 100U)
     {

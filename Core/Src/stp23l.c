@@ -6,12 +6,11 @@
    每个雷达一个 STP23L_Handle, 状态完全隔离, 可运行 1~4 个实例
    ================================================================ */
 
-/* ---- 数据处理 — 12 点取均值, 滤掉无效点 ---- */
+/* ---- 数据处理 — 距离直接取第 0 点，整帧统计置信度 ---- */
 static void STP23L_ProcessData(STP23L_Handle *h)
 {
     uint8_t i;
     uint16_t count = 0;
-    int32_t  sum_dist = 0;      /* int32 防溢出 */
     STP23L_Point sum;
     memset(&sum, 0, sizeof(sum));
 
@@ -22,7 +21,6 @@ static void STP23L_ProcessData(STP23L_Handle *h)
         int16_t d = h->pack_data[i].distance;
         if (d > 0 && d < 15000) {  /* 有效量程: 0~15m, 滤掉跳变异常值 */
             count++;
-            sum_dist       += d;
             sum.noise      += h->pack_data[i].noise;
             sum.peak       += h->pack_data[i].peak;
             sum.confidence += h->pack_data[i].confidence;
@@ -32,7 +30,10 @@ static void STP23L_ProcessData(STP23L_Handle *h)
     }
 
     if (count > 0) {
-        h->distance_mm = (uint16_t)(sum_dist / count);
+        int16_t point0 = h->pack_data[0].distance;
+        if (point0 > 0 && point0 < 15000) {
+            h->distance_mm = (uint16_t)point0;
+        }
         h->confidence  = sum.confidence / count;
     }
 
