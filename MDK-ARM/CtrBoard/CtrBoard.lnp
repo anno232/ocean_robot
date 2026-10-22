@@ -63,7 +63,7 @@
 "ctrboard\usbd_ioreq.o"
 "ctrboard\usbd_cdc.o"
 "ctrboard\filter.o"
---strict --scatter "CtrBoard\CtrBoard.sct"
+--strict --scatter ".\laser_dma.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers
 --list "CtrBoard.map" -o CtrBoard\CtrBoard.axf

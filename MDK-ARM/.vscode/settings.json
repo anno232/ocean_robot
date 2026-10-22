@@ -16,6 +16,7 @@
         "usbd_def.h": "c",
         "usbd_conf.h": "c",
         "bsp_fdcan.h": "c",
-        "filter.h": "c"
+        "filter.h": "c",
+        "main.h": "c"
     }
 }

@@ -79,6 +79,7 @@ static uint8_t ws_color_index = 0U;
 static uint32_t adc_filter_tick = 0;
 
 
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -204,9 +205,11 @@ int main(void)
   lidar_init();//激光初始化
   encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
   
-  
+  HAL_Delay(5);
 	LCD_Init();//LCD初始化 240*280 记住了分辨率是240*280
+  HAL_Delay(5);
 	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
+  HAL_Delay(5);
 	
 	HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
 	HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_val,1);	// 读取ADC按键键值
@@ -216,6 +219,8 @@ int main(void)
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M1,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M2,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
 	HAL_Delay(10);
+
+  
 
 
   // write_motor_data(motor[Motor9].id, 10, spd_mode, 0, 0, 0);
@@ -259,6 +264,7 @@ int main(void)
     static uint16_t adc_filtered = 0U;
 
     pi_usb_process();
+    lidar_process();
 
     if ((HAL_GetTick() - usb_display_tick) >= 200U)
     {
@@ -299,20 +305,38 @@ int main(void)
     // LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
     // LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
   
-    LCD_ShowString(5, 80, (uint8_t *)"Distance:", WHITE, BLACK, 16, 0);
-    LCD_ShowIntNum(100, 80, lidar_get_distance(0), 5, WHITE, BLACK, 16);
+    /* Display at 10 Hz; receiving/parsing continues independently. */
+    static uint32_t laser_display_tick = 0U;
+    if ((HAL_GetTick() - laser_display_tick) >= 100U)
+    {
+      laser_display_tick = HAL_GetTick();
+      for (uint8_t i = 0U; i < LIDAR_COUNT; ++i)
+      {
+        uint16_t y = (uint16_t)(80U + 20U * i);
+        uint8_t label[] = "Laser0:";
+        label[5] = (uint8_t)('0' + i);
+        LCD_ShowString(5, y, label, WHITE, BLACK, 16, 0);
+        if (lidar_is_online(i))
+        {
+          LCD_ShowIntNum(100, y, lidar_get_distance(i), 5, WHITE, BLACK, 16);
+        }
+        else
+        {
+          LCD_ShowString(100, y, (uint8_t *)"-----", YELLOW, BLACK, 16, 0);
+        }
+      }
+      LCD_ShowString(5, 190, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
+      LCD_ShowIntNum(100, 190, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
+    }
 
-    LCD_ShowString(5, 100, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
-    LCD_ShowIntNum(100, 100, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
-
-    if (adc_val[0] < 100U)
+    if (adc_val[0] < 100U)//软件复位系统
     {
       WS2812_Ctrl(20U, 0U, 0U);
       NVIC_SystemReset();
     }
    
-    /* Low-brightness red, yellow, green cycle without blocking USB processing. */
-    if ((HAL_GetTick() - ws_color_tick) >= 1000U)
+    
+    if ((HAL_GetTick() - ws_color_tick) >= 1000U)//ws2812灯带颜色循环
     {
       ws_color_tick = HAL_GetTick();
       switch (ws_color_index)
@@ -402,7 +426,12 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-  lidar_uart_rx_cplt(huart);
+    lidar_uart_rx_cplt(huart);
+}
+
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+    lidar_uart_rx_event(huart, Size);
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
