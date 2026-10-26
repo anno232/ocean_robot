@@ -16,11 +16,17 @@
                 "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Core\\Inc",
                 "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Class\\CDC\\Inc",
                 "d:\\海洋机器人\\algorithm",
+                "d:\\海洋机器人\\Middlewares\\Third_Party\\FreeRTOS\\Source\\include",
+                "d:\\海洋机器人\\Middlewares\\Third_Party\\FreeRTOS\\Source\\CMSIS_RTOS_V2",
+                "d:\\海洋机器人\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\RVDS\\ARM_CM4F",
+                "d:\\海洋机器人\\Tasks",
                 "d:\\海洋机器人\\MDK-ARM",
                 "d:\\海洋机器人\\Core\\Src",
                 "d:\\海洋机器人\\Drivers\\STM32H7xx_HAL_Driver\\Src",
                 "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Core\\Src",
-                "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Class\\CDC\\Src"
+                "d:\\海洋机器人\\Middlewares\\ST\\STM32_USB_Device_Library\\Class\\CDC\\Src",
+                "d:\\海洋机器人\\Middlewares\\Third_Party\\FreeRTOS\\Source",
+                "d:\\海洋机器人\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\MemMang"
             ],
             "defines": [
                 "USE_HAL_DRIVER",

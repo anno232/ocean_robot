@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
 #include "adc.h"
 #include "dma.h"
 #include "fdcan.h"
@@ -37,7 +38,6 @@
 #include "controller.h"
 #include "stp23l.h"
 #include "lcd.h"
-#include "pic.h"
 #include "app_laser.h"
 #include "bsp_encoder.h"
 #include "usbd_cdc_if.h"
@@ -74,73 +74,22 @@ int32_t spd_dji2 = 0;
 
 uint16_t adc_val[1];
 
-static uint32_t ws_color_tick = 0U;
-static uint8_t ws_color_index = 0U;
-static uint32_t adc_filter_tick = 0;
-
+// static uint32_t ws_color_tick = 0U;
+// static uint8_t ws_color_index = 0U;
 
 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-  /* USER CODE BEGIN Callback 0 */
-	if (htim->Instance == TIM3) {
 
-    //  speed_control();
-		
-		//   // read_all_motor_data(&motor[Motor1]);
-		
-		// // if(motor[Motor1].tmp.read_flag == 0)
-      // speed_control();   //暂时覆盖掉
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor3]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);     
-			dm_motor_ctrl_send(&hfdcan1, &motor[Motor5]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor6]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor7]);
-      dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]); 
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor9]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor10]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor11]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor12]);
-			dm_motor_ctrl_send(&hfdcan3, &motor[Motor13]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor14]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor15]);
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor16]);
-
-      dm_motor_ctrl_send(&hfdcan3, &motor[Motor17]);
-    //  motor_dji[1][0].target = spd_dji;
-    //  motor_dji[1][1].target = spd_dji2;
-      matlab_motor_inport_update();
-      PID_MODEL_SYSTEM_step();
-      matlab_motor_outport_update();
-      
-      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);
-
-    // static uint32_t lidar_query_cnt = 0;
-    // if (++lidar_query_cnt >= 100) {          /* 1kHz / 100 = 10Hz */
-    // lidar_query_cnt = 0;
-    // STP23L_SendGetDistance(&huart10);    /* main.c 已 include stp23l.h */
-    // }
-
-    /* 每 100ms 读一次编码器 */
-    static uint32_t enc_query_cnt = 0;
-    if (++enc_query_cnt >= 100) {
-        enc_query_cnt = 0;
-        encoder_read(&hfdcan2, &encoder[0][0]);
-    }
-	}
-}
 /* USER CODE END 0 */
 
 /**
@@ -184,7 +133,6 @@ int main(void)
   MX_USART10_UART_Init();
   MX_ADC1_Init();
   MX_SPI1_Init();
-  MX_USB_DEVICE_Init();
   MX_SPI6_Init();
   /* USER CODE BEGIN 2 */
 
@@ -194,7 +142,7 @@ int main(void)
 	power(1);
 
   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, 1);//开启对外5v  使用激光请务必接电池
-	HAL_Delay(1000);
+	HAL_Delay(500);
 	bsp_fdcan_set_baud(&hfdcan1, CAN_FD_BRS, CAN_BR_4M);
   bsp_fdcan_set_baud(&hfdcan2, CAN_CLASS, CAN_BR_1M);// fdcan2
   bsp_fdcan_set_baud(&hfdcan3, CAN_FD_BRS, CAN_BR_5M);
@@ -205,11 +153,11 @@ int main(void)
   lidar_init();//激光初始化
   encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
   
-  HAL_Delay(5);
+  HAL_Delay(50);
 	LCD_Init();//LCD初始化 240*280 记住了分辨率是240*280
-  HAL_Delay(5);
+  HAL_Delay(50);
 	LCD_Fill(0,0,LCD_W, LCD_H,BLACK);	
-  HAL_Delay(5);
+  HAL_Delay(50);
 	
 	HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
 	HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_val,1);	// 读取ADC按键键值
@@ -254,109 +202,22 @@ int main(void)
 
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();
+
+  /* Call init function for freertos objects (in cmsis_os2.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    static uint32_t usb_display_tick = 0U;
-    static uint8_t usb_display_state = 0xFFU;
-    uint8_t usb_state;
-    static uint16_t adc_filtered = 0U;
-
-    pi_usb_process();
-    lidar_process();
-
-    if ((HAL_GetTick() - usb_display_tick) >= 200U)
-    {
-      usb_display_tick = HAL_GetTick();
-      usb_state = pi_usb_link_alive();
-      if (usb_state != usb_display_state)
-      {
-        usb_display_state = usb_state;
-        if (usb_state != 0U)
-        {
-          LCD_ShowString(10, 10, (const uint8_t *)"USB: OK  ", GREEN, BLACK, 16, 0);
-        }
-        else
-        {
-          LCD_ShowString(10, 10, (const uint8_t *)"USB: WAIT", YELLOW, BLACK, 16, 0);
-        }
-      }
-    }
-
-    if(HAL_GetTick() - adc_filter_tick >= 10){
-      adc_filter_tick = HAL_GetTick();
-      uint16_t adc_raw = adc_val[0];
-      adc_filtered = adc_filter(adc_raw);
-
-    }
-
-
-    // char value[10];
-    // uint16_t len = sprintf(value, "%d\r\n" , adc_val[0]);
-    // CDC_Transmit_HS((uint8_t *)value, len);
-    // HAL_Delay(200);
-
-		LCD_ShowIntNum(10, 30, adc_filtered, 5, LIGHTGREEN, BLACK, 16);//
-    // // LCD_ShowChinese(84, 120, (uint8_t *)"距离", LBBLUE, BLACK, 16, 0);
-    // LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);
-    // LCD_ShowFloatNum(100, 40, motor[Motor5].para.tor, 7, 2, WHITE, BLACK, 16);
-
-    // LCD_ShowString(5, 60, (uint8_t *)"M5 OutPos:", WHITE, BLACK, 16, 0);
-    // LCD_ShowFloatNum(100, 60, motor[Motor5].turns.output_total_position, 8, 2, WHITE, BLACK, 16);
-  
-    /* Display at 10 Hz; receiving/parsing continues independently. */
-    static uint32_t laser_display_tick = 0U;
-    if ((HAL_GetTick() - laser_display_tick) >= 100U)
-    {
-      laser_display_tick = HAL_GetTick();
-      for (uint8_t i = 0U; i < LIDAR_COUNT; ++i)
-      {
-        uint16_t y = (uint16_t)(80U + 20U * i);
-        uint8_t label[] = "Laser0:";
-        label[5] = (uint8_t)('0' + i);
-        LCD_ShowString(5, y, label, WHITE, BLACK, 16, 0);
-        if (lidar_is_online(i))
-        {
-          LCD_ShowIntNum(100, y, lidar_get_distance(i), 5, WHITE, BLACK, 16);
-        }
-        else
-        {
-          LCD_ShowString(100, y, (uint8_t *)"-----", YELLOW, BLACK, 16, 0);
-        }
-      }
-      LCD_ShowString(5, 190, (uint8_t *)"Encoder:", WHITE, BLACK, 16, 0);
-      LCD_ShowIntNum(100, 190, encoder[0][0].ecd_abs, 4, WHITE, BLACK, 16);
-    }
-
-    if (adc_val[0] < 100U)//软件复位系统
-    {
-      WS2812_Ctrl(20U, 0U, 0U);
-      NVIC_SystemReset();
-    }
-   
     
-    if ((HAL_GetTick() - ws_color_tick) >= 1000U)//ws2812灯带颜色循环
-    {
-      ws_color_tick = HAL_GetTick();
-      switch (ws_color_index)
-      {
-        case 0U:
-          WS2812_Ctrl(0U, 0U, 20U);       /* red */
-          break;
-        case 1U:
-          WS2812_Ctrl(16U, 10U, 0U);      /* yellow */
-          break;
-        default:
-          WS2812_Ctrl(0U, 18U, 0U);       /* green */
-          break;
-      }
-      ws_color_index = (uint8_t)((ws_color_index + 1U) % 3U);
-    }
-
-
-
-		
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -439,6 +300,69 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
     lidar_uart_error_cplt(huart);
 }
 /* USER CODE END 4 */
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM6 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM6) {
+    HAL_IncTick();
+  }
+  if (htim->Instance == TIM3) {
+
+    //  speed_control();
+		
+		//   // read_all_motor_data(&motor[Motor1]);
+		
+		// // if(motor[Motor1].tmp.read_flag == 0)
+      // speed_control();   //暂时覆盖掉
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor1]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor2]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor3]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor4]);     
+			dm_motor_ctrl_send(&hfdcan1, &motor[Motor5]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor6]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor7]);
+      dm_motor_ctrl_send(&hfdcan1, &motor[Motor8]); 
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor9]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor10]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor11]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor12]);
+			dm_motor_ctrl_send(&hfdcan3, &motor[Motor13]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor14]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor15]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor16]);
+      dm_motor_ctrl_send(&hfdcan3, &motor[Motor17]);
+    //  motor_dji[1][0].target = spd_dji;
+    //  motor_dji[1][1].target = spd_dji2;
+      matlab_motor_inport_update();
+      PID_MODEL_SYSTEM_step();
+      matlab_motor_outport_update();
+      
+      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);
+
+  
+
+    /* 每 100ms 读一次编码器 */
+    static uint32_t enc_query_cnt = 0;
+    if (++enc_query_cnt >= 100) {
+        enc_query_cnt = 0;
+        encoder_read(&hfdcan2, &encoder[0][0]);
+    }
+	}
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief  This function is executed in case of error occurrence.

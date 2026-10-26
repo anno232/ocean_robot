@@ -3,8 +3,7 @@
 #include "stdint.h"
 #include "fdcan.h"
 
-
-
+#define ENCODER_COUNT 3//编码器数量3
 
 typedef struct{
   uint8_t id;

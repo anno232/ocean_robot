@@ -1270,10 +1270,11 @@ ARM Macro Assembler    Page 20
               00002000 
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M7.fp.dp --depen
-d=ctrboard\startup_stm32h723xx.d -octrboard\startup_stm32h723xx.o -I.\RTE\_CtrB
-oard -ID:\keil5\packs\ARM\CMSIS\5.7.0\CMSIS\Core\Include --predefine="__UVISION
-_VERSION SETA 533" --predefine="_RTE_ SETA 1" --predefine="STM32H723xx SETA 1" 
---predefine="_RTE_ SETA 1" --list=startup_stm32h723xx.lst startup_stm32h723xx.s
+d=ctrboard\startup_stm32h723xx.d -octrboard\startup_stm32h723xx.o -I../Core/Inc
+ -I.\RTE\_CtrBoard -ID:\keil5\packs\ARM\CMSIS\5.7.0\CMSIS\Core\Include --predef
+ine="__UVISION_VERSION SETA 533" --predefine="_RTE_ SETA 1" --predefine="STM32H
+723xx SETA 1" --predefine="_RTE_ SETA 1" --list=startup_stm32h723xx.lst startup
+_stm32h723xx.s
 
 
 

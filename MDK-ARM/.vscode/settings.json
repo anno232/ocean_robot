@@ -17,6 +17,9 @@
         "usbd_conf.h": "c",
         "bsp_fdcan.h": "c",
         "filter.h": "c",
-        "main.h": "c"
+        "main.h": "c",
+        "task_ui.h": "c",
+        "app_ui.h": "c",
+        "app_encoder.h": "c"
     }
 }

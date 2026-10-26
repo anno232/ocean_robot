@@ -50,7 +50,7 @@ static void ring_drop(uint16_t count)
     rx_read = (uint16_t)((rx_read + count) & (PI_RX_BUFFER_SIZE - 1U));
 }
 
-static void send_ack(uint8_t request_cmd, uint8_t result)
+static void send_ack(uint8_t request_cmd, uint8_t result)//A5 5A | CMD | LEN | DATA | CRC低字节 CRC高字节
 {
     static uint8_t tx[8];
     uint16_t crc;

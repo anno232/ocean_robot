@@ -45,6 +45,17 @@ ctrboard/main.o: ..\Core\Src\main.c ..\Core\Inc\main.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_ll_usb.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd_ex.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\CMSIS_RTOS_V2\cmsis_os.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\FreeRTOS.h \
+  ..\Core\Inc\FreeRTOSConfig.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\projdefs.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\portable.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\deprecated_definitions.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\portable\RVDS\ARM_CM4F\portmacro.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\mpu_wrappers.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\task.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\include\list.h \
+  ..\Middlewares\Third_Party\FreeRTOS\Source\CMSIS_RTOS_V2\cmsis_os2.h \
   ..\Core\Inc\adc.h ..\Core\Inc\main.h ..\Core\Inc\dma.h \
   ..\Core\Inc\fdcan.h ..\Core\Inc\spi.h ..\Core\Inc\tim.h \
   ..\Core\Inc\usart.h ..\USB_DEVICE\App\usb_device.h \
@@ -56,7 +67,7 @@ ctrboard/main.o: ..\Core\Src\main.c ..\Core\Inc\main.h \
   ..\User\bsp_fdcan.h ..\User\dm_motor_ctrl.h ..\User\dm_motor_drv.h \
   ..\User\bsp_fdcan.h ..\MATLAB\bsp_dji.h ..\MATLAB\bsp_matlab_ctrl.h \
   ..\MATLAB\PID_MODEL_SYSTEM.h ..\MATLAB\rtwtypes.h ..\User\controller.h \
-  ..\User\uart_bsp.h ..\Core\Inc\stp23l.h ..\User\lcd.h ..\User\pic.h \
+  ..\User\uart_bsp.h ..\Core\Inc\stp23l.h ..\User\lcd.h \
   ..\APP\app_laser.h ..\User\bsp_encoder.h \
   ..\USB_DEVICE\App\usbd_cdc_if.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Class\CDC\Inc\usbd_cdc.h \
