@@ -38,6 +38,7 @@
 #include "bsp_encoder.h"
 #include "usbd_cdc_if.h"
 #include "pi_usb.h"
+#include "robot_action.h"
 #include "ws2812.h"
 #include "filter.h"
 /* USER CODE END Includes */
@@ -150,6 +151,7 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
     pi_usb_process();
+    robot_action_debug_process();
     lidar_process();
 
  

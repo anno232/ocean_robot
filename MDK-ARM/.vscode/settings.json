@@ -20,6 +20,8 @@
         "main.h": "c",
         "task_ui.h": "c",
         "app_ui.h": "c",
-        "app_encoder.h": "c"
+        "app_encoder.h": "c",
+        "robot_action.h": "c",
+        "dm_motor_drv.h": "c"
     }
 }

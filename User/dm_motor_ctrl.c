@@ -14,262 +14,262 @@ motor_t motor[num];
 
 /**
 ************************************************************************
-* @brief:      	dm4310_motor_init: DM4310µç»ú³õÊ¼»¯º¯Êý
+* @brief:      	dm4310_motor_init: DM4310ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 * @param:      	void
 * @retval:     	void
-* @details:    	³õÊ¼»¯1¸öDM4310ÐÍºÅµÄµç»ú£¬ÉèÖÃÄ¬ÈÏ²ÎÊýºÍ¿ØÖÆÄ£Ê½¡£
-*               ÉèÖÃID¡¢¿ØÖÆÄ£Ê½ºÍÃüÁîÄ£Ê½µÈÐÅÏ¢¡£
+* @details:    	ï¿½ï¿½Ê¼ï¿½ï¿½1ï¿½ï¿½DM4310ï¿½ÍºÅµÄµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¬ï¿½Ï²ï¿½ï¿½ï¿½ï¿½Í¿ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½
+*               ï¿½ï¿½ï¿½ï¿½IDï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½
 ************************************************************************
 **/
 void dm_motor_init(void)
 {
-	// ³õÊ¼»¯Motor1
+	// ï¿½ï¿½Ê¼ï¿½ï¿½Motor1
 	for(int i = 0; i < num; i++)
 	{
 		memset(&motor[i], 0, sizeof(motor[i]));
 	}
 	// memset(&motor[Motor3], 0, sizeof(motor[Motor3]));
 	
-	// ÉèÖÃMotor1µÄµç»úÐÅÏ¢
-	motor[Motor1].id = 0x01;       //0x08
-	motor[Motor1].mst_id = 0x21;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	// ï¿½ï¿½ï¿½ï¿½Motor1ï¿½Äµï¿½ï¿½ï¿½ï¿½Ï¢
+	motor[Motor1].id = 0x01;       //G001å³ä¾§è½®å­
+	motor[Motor1].mst_id = 0x21;	
 	motor[Motor1].tmp.read_flag = 1;
 	motor[Motor1].ctrl.mode 	= spd_mode;
-	motor[Motor1].ctrl.vel_set 	= 2.0f;
+	motor[Motor1].ctrl.vel_set 	= 0.0f;
 	motor[Motor1].ctrl.pos_set 	= 0.0f;
 	motor[Motor1].ctrl.tor_set 	= 0.0f;
 	motor[Motor1].ctrl.cur_set 	= 0.0f;
 	motor[Motor1].ctrl.kp_set 	= 0.0f;
 	motor[Motor1].ctrl.kd_set 	= 0.0f;
 	motor[Motor1].tmp.PMAX		= 12.5f;
-	motor[Motor1].tmp.VMAX		= 30.0f;
+	motor[Motor1].tmp.VMAX		= 200.0f;
 	motor[Motor1].tmp.TMAX		= 10.0f;
 
 
-	motor[Motor2].id = 0x02;       //0x08
-	motor[Motor2].mst_id = 0x22;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor2].id = 0x02;       //G001å³ä¾§å¤¹çˆª
+	motor[Motor2].mst_id = 0x22;	
 	motor[Motor2].tmp.read_flag = 1;
 	motor[Motor2].ctrl.mode 	= spd_mode;
-	motor[Motor2].ctrl.vel_set 	= 2.0f;
+	motor[Motor2].ctrl.vel_set 	= 0.0f;
 	motor[Motor2].ctrl.pos_set 	= 0.0f;
 	motor[Motor2].ctrl.tor_set 	= 0.0f;
 	motor[Motor2].ctrl.cur_set 	= 0.0f;
 	motor[Motor2].ctrl.kp_set 	= 0.0f;
 	motor[Motor2].ctrl.kd_set 	= 0.0f;
 	motor[Motor2].tmp.PMAX		= 12.5f;
-	motor[Motor2].tmp.VMAX		= 30.0f;
+	motor[Motor2].tmp.VMAX		= 200.0f;
 	motor[Motor2].tmp.TMAX		= 10.0f;
 
-	motor[Motor3].id = 0x03;       //0x08
-	motor[Motor3].mst_id = 0x23;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor3].id = 0x03;       
+	motor[Motor3].mst_id = 0x23;	
 	motor[Motor3].tmp.read_flag = 1;
 	motor[Motor3].ctrl.mode 	= spd_mode;
-	motor[Motor3].ctrl.vel_set 	= 2.0f;
+	motor[Motor3].ctrl.vel_set 	= 0.0f;
 	motor[Motor3].ctrl.pos_set 	= 0.0f;
 	motor[Motor3].ctrl.tor_set 	= 0.0f;
 	motor[Motor3].ctrl.cur_set 	= 0.0f;
 	motor[Motor3].ctrl.kp_set 	= 0.0f;
 	motor[Motor3].ctrl.kd_set 	= 0.0f;
 	motor[Motor3].tmp.PMAX		= 12.5f;
-	motor[Motor3].tmp.VMAX		= 30.0f;
+	motor[Motor3].tmp.VMAX		= 200.0f;
 	motor[Motor3].tmp.TMAX		= 10.0f;
 
-	motor[Motor4].id = 0x04;       //0x08
-	motor[Motor4].mst_id = 0x24;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor4].id = 0x04;       //G001å·¦ä¾§è½®å­
+	motor[Motor4].mst_id = 0x24;	
 	motor[Motor4].tmp.read_flag = 1;
 	motor[Motor4].ctrl.mode 	= spd_mode;
-	motor[Motor4].ctrl.vel_set 	= 2.0f;
+	motor[Motor4].ctrl.vel_set 	= 0.0f;
 	motor[Motor4].ctrl.pos_set 	= 0.0f;
 	motor[Motor4].ctrl.tor_set 	= 0.0f;
 	motor[Motor4].ctrl.cur_set 	= 0.0f;
 	motor[Motor4].ctrl.kp_set 	= 0.0f;
 	motor[Motor4].ctrl.kd_set 	= 0.0f;
 	motor[Motor4].tmp.PMAX		= 12.5f;
-	motor[Motor4].tmp.VMAX		= 30.0f;
+	motor[Motor4].tmp.VMAX		= 200.0f;
 	motor[Motor4].tmp.TMAX		= 10.0f;
 
 
-    motor[Motor5].id = 0x05;       //0x08
-	motor[Motor5].mst_id = 0x25;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+    motor[Motor5].id = 0x05;       //G001å·¦ä¾§å¤¹çˆª
+	motor[Motor5].mst_id = 0x25;	
 	motor[Motor5].tmp.read_flag = 1;
 	motor[Motor5].ctrl.mode 	= spd_mode;
 	motor[Motor5].ctrl.vel_set 	= 0.0f;
 	motor[Motor5].ctrl.pos_set 	= 0.0f;
 	motor[Motor5].ctrl.tor_set 	= 0.0f;
 	motor[Motor5].ctrl.cur_set 	= 0.0f;
-	motor[Motor5].ctrl.kp_set 	= 0.0f;
+	motor[Motor5].ctrl.kp_set 	= 0.0f; 
 	motor[Motor5].ctrl.kd_set 	= 0.0f;
-	motor[Motor5].tmp.PMAX		= 157.0f; //¸Ä¶¯
-	motor[Motor5].tmp.VMAX		= 50.0f;
+	motor[Motor5].tmp.PMAX		= 12.5f; //è°ƒæ•´
+	motor[Motor5].tmp.VMAX		= 200.0f;
 	motor[Motor5].tmp.TMAX		= 10.0f;
 
-	motor[Motor6].id = 0x06;       //0x08
-	motor[Motor6].mst_id = 0x26;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor6].id = 0x06;       //G002å³ä¾§è½®å­
+	motor[Motor6].mst_id = 0x26;	
 	motor[Motor6].tmp.read_flag = 1;
 	motor[Motor6].ctrl.mode 	= spd_mode;
-	motor[Motor6].ctrl.vel_set 	= 2.0f;
+	motor[Motor6].ctrl.vel_set 	= 0.0f;
 	motor[Motor6].ctrl.pos_set 	= 0.0f;
 	motor[Motor6].ctrl.tor_set 	= 0.0f;
 	motor[Motor6].ctrl.cur_set 	= 0.0f;
 	motor[Motor6].ctrl.kp_set 	= 0.0f;
 	motor[Motor6].ctrl.kd_set 	= 0.0f;
 	motor[Motor6].tmp.PMAX		= 12.5f;
-	motor[Motor6].tmp.VMAX		= 30.0f;
+	motor[Motor6].tmp.VMAX		= 200.0f;
 	motor[Motor6].tmp.TMAX		= 10.0f;
 
-	motor[Motor7].id = 0x07;       //0x08
-	motor[Motor7].mst_id = 0x27;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor7].id = 0x07;       //G002å³ä¾§å¤¹çˆª
+	motor[Motor7].mst_id = 0x27;	
 	motor[Motor7].tmp.read_flag = 1;
 	motor[Motor7].ctrl.mode 	= spd_mode;
-	motor[Motor7].ctrl.vel_set 	= 2.0f;
+	motor[Motor7].ctrl.vel_set 	= 0.0f;
 	motor[Motor7].ctrl.pos_set 	= 0.0f;
 	motor[Motor7].ctrl.tor_set 	= 0.0f;
 	motor[Motor7].ctrl.cur_set 	= 0.0f;
 	motor[Motor7].ctrl.kp_set 	= 0.0f;
 	motor[Motor7].ctrl.kd_set 	= 0.0f;
 	motor[Motor7].tmp.PMAX		= 12.5f;
-	motor[Motor7].tmp.VMAX		= 30.0f;
+	motor[Motor7].tmp.VMAX		= 200.0f;
 	motor[Motor7].tmp.TMAX		= 10.0f;
 
-	motor[Motor8].id = 0x08;       //0x08
-	motor[Motor8].mst_id = 0x28;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor8].id = 0x08;       
+	motor[Motor8].mst_id = 0x28;	
 	motor[Motor8].tmp.read_flag = 1;
 	motor[Motor8].ctrl.mode 	= spd_mode;
-	motor[Motor8].ctrl.vel_set 	= 2.0f;
+	motor[Motor8].ctrl.vel_set 	= 0.0f;
 	motor[Motor8].ctrl.pos_set 	= 0.0f;
 	motor[Motor8].ctrl.tor_set 	= 0.0f;
 	motor[Motor8].ctrl.cur_set 	= 0.0f;
 	motor[Motor8].ctrl.kp_set 	= 0.0f;
 	motor[Motor8].ctrl.kd_set 	= 0.0f;
 	motor[Motor8].tmp.PMAX		= 12.5f;
-	motor[Motor8].tmp.VMAX		= 30.0f;
+	motor[Motor8].tmp.VMAX		= 200.0f;
 	motor[Motor8].tmp.TMAX		= 10.0f;
 
-	motor[Motor9].id = 0x09;       //0x08
-	motor[Motor9].mst_id = 0x29;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor9].id = 0x09;        //G002å·¦ä¾§è½®å­
+	motor[Motor9].mst_id = 0x29;	
 	motor[Motor9].tmp.read_flag = 1;
 	motor[Motor9].ctrl.mode 	= spd_mode;
-	motor[Motor9].ctrl.vel_set 	= 2.0f;
+	motor[Motor9].ctrl.vel_set 	= 0.0f;
 	motor[Motor9].ctrl.pos_set 	= 0.0f;
 	motor[Motor9].ctrl.tor_set 	= 0.0f;
 	motor[Motor9].ctrl.cur_set 	= 0.0f;
 	motor[Motor9].ctrl.kp_set 	= 0.0f;
 	motor[Motor9].ctrl.kd_set 	= 0.0f;
 	motor[Motor9].tmp.PMAX		= 12.5f;
-	motor[Motor9].tmp.VMAX		= 30.0f;
+	motor[Motor9].tmp.VMAX		= 200.0f;
 	motor[Motor9].tmp.TMAX		= 10.0f;
 
-	motor[Motor10].id = 0x10;       //0x08
-	motor[Motor10].mst_id = 0x30;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor10].id = 0x10;       //G002å·¦ä¾§å¤¹çˆª
+	motor[Motor10].mst_id = 0x30;	
 	motor[Motor10].tmp.read_flag = 1;
 	motor[Motor10].ctrl.mode 	= spd_mode;
-	motor[Motor10].ctrl.vel_set 	= 2.0f;
+	motor[Motor10].ctrl.vel_set 	= 0.0f;
 	motor[Motor10].ctrl.pos_set 	= 0.0f;
 	motor[Motor10].ctrl.tor_set 	= 0.0f;
 	motor[Motor10].ctrl.cur_set 	= 0.0f;
 	motor[Motor10].ctrl.kp_set 	= 0.0f;
 	motor[Motor10].ctrl.kd_set 	= 0.0f;
 	motor[Motor10].tmp.PMAX		= 12.5f;
-	motor[Motor10].tmp.VMAX		= 30.0f;
+	motor[Motor10].tmp.VMAX		= 200.0f;
 	motor[Motor10].tmp.TMAX		= 10.0f;
 
 
-    motor[Motor11].id = 0x11;       //0x08
-	motor[Motor11].mst_id = 0x31;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+    motor[Motor11].id = 0x11;       //G003å³ä¾§è½®å­
+	motor[Motor11].mst_id = 0x31;	
 	motor[Motor11].tmp.read_flag = 1;
 	motor[Motor11].ctrl.mode 	= spd_mode;
-	motor[Motor11].ctrl.vel_set 	= 2.0f;
+	motor[Motor11].ctrl.vel_set 	= 0.5f;
 	motor[Motor11].ctrl.pos_set 	= 0.0f;
 	motor[Motor11].ctrl.tor_set 	= 0.0f;
 	motor[Motor11].ctrl.cur_set 	= 0.0f;
 	motor[Motor11].ctrl.kp_set 	= 0.0f;
 	motor[Motor11].ctrl.kd_set 	= 0.0f;
 	motor[Motor11].tmp.PMAX		= 12.5f;
-	motor[Motor11].tmp.VMAX		= 30.0f;
+	motor[Motor11].tmp.VMAX		= 200.0f;
 	motor[Motor11].tmp.TMAX		= 10.0f;
 
-	motor[Motor12].id = 0x12;       //0x08
-	motor[Motor12].mst_id = 0x32;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor12].id = 0x12;       //G003å³ä¾§å¤¹çˆª
+	motor[Motor12].mst_id = 0x32;	
 	motor[Motor12].tmp.read_flag = 1;
-	motor[Motor12].ctrl.mode 	= spd_mode;
-	motor[Motor12].ctrl.vel_set 	= 2.0f;
-	motor[Motor12].ctrl.pos_set 	= 0.0f;
+	motor[Motor12].ctrl.mode 	= mit_mode;
+	motor[Motor12].ctrl.vel_set 	= 0.0f;   //é€Ÿåº¦è´Ÿ å³ä¸ºå¾€ä¸‹å¤¹
+	motor[Motor12].ctrl.pos_set 	= 0.0f;   
 	motor[Motor12].ctrl.tor_set 	= 0.0f;
 	motor[Motor12].ctrl.cur_set 	= 0.0f;
 	motor[Motor12].ctrl.kp_set 	= 0.0f;
-	motor[Motor12].ctrl.kd_set 	= 0.0f;
+	motor[Motor12].ctrl.kd_set 	= 0.3f;
 	motor[Motor12].tmp.PMAX		= 12.5f;
-	motor[Motor12].tmp.VMAX		= 30.0f;
+	motor[Motor12].tmp.VMAX		= 200.0f;
 	motor[Motor12].tmp.TMAX		= 10.0f;
 
-	motor[Motor13].id = 0x13;       //0x08
-	motor[Motor13].mst_id = 0x33;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor13].id = 0x13;       
+	motor[Motor13].mst_id = 0x33;	
 	motor[Motor13].tmp.read_flag = 1;
 	motor[Motor13].ctrl.mode 	= spd_mode;
-	motor[Motor13].ctrl.vel_set 	= 2.0f;
+	motor[Motor13].ctrl.vel_set 	= 0.0f;
 	motor[Motor13].ctrl.pos_set 	= 0.0f;
 	motor[Motor13].ctrl.tor_set 	= 0.0f;
 	motor[Motor13].ctrl.cur_set 	= 0.0f;
 	motor[Motor13].ctrl.kp_set 	= 0.0f;
 	motor[Motor13].ctrl.kd_set 	= 0.0f;
 	motor[Motor13].tmp.PMAX		= 12.5f;
-	motor[Motor13].tmp.VMAX		= 30.0f;
+	motor[Motor13].tmp.VMAX		= 200.0f;
 	motor[Motor13].tmp.TMAX		= 10.0f;
 
-	motor[Motor14].id = 0x14;       //0x08
-	motor[Motor14].mst_id = 0x34;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor14].id = 0x14;       //G003å·¦ä¾§è½®å­
+	motor[Motor14].mst_id = 0x34;	
 	motor[Motor14].tmp.read_flag = 1;
 	motor[Motor14].ctrl.mode 	= spd_mode;
-	motor[Motor14].ctrl.vel_set 	= 2.0f;
+	motor[Motor14].ctrl.vel_set 	= -0.5f;
 	motor[Motor14].ctrl.pos_set 	= 0.0f;
 	motor[Motor14].ctrl.tor_set 	= 0.0f;
 	motor[Motor14].ctrl.cur_set 	= 0.0f;
 	motor[Motor14].ctrl.kp_set 	= 0.0f;
 	motor[Motor14].ctrl.kd_set 	= 0.0f;
 	motor[Motor14].tmp.PMAX		= 12.5f;
-	motor[Motor14].tmp.VMAX		= 30.0f;
+	motor[Motor14].tmp.VMAX		= 200.0f;
 	motor[Motor14].tmp.TMAX		= 10.0f;
 
-	motor[Motor15].id = 0x15;       //0x08
-	motor[Motor15].mst_id = 0x35;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor15].id = 0x15;       //G003å·¦ä¾§å¤¹çˆª
+	motor[Motor15].mst_id = 0x35;	
 	motor[Motor15].tmp.read_flag = 1;
-	motor[Motor15].ctrl.mode 	= spd_mode;
-	motor[Motor15].ctrl.vel_set 	= 2.0f;
+	motor[Motor15].ctrl.mode 	= mit_mode;
+	motor[Motor15].ctrl.vel_set 	= 0.0f;   //é€Ÿåº¦æ­£ é¢æœç”µæœºå±è‚¡ä¸ºé€†æ—¶é’ˆ å³ä¸ºå¾€ä¸‹å¤¹
 	motor[Motor15].ctrl.pos_set 	= 0.0f;
 	motor[Motor15].ctrl.tor_set 	= 0.0f;
 	motor[Motor15].ctrl.cur_set 	= 0.0f;
 	motor[Motor15].ctrl.kp_set 	= 0.0f;
-	motor[Motor15].ctrl.kd_set 	= 0.0f;
+	motor[Motor15].ctrl.kd_set 	= 0.3f;  //å»ºè®®kd 0.3
 	motor[Motor15].tmp.PMAX		= 12.5f;
-	motor[Motor15].tmp.VMAX		= 30.0f;
+	motor[Motor15].tmp.VMAX		= 200.0f;
 	motor[Motor15].tmp.TMAX		= 10.0f;
 
-	motor[Motor16].id = 0x16;       //0x08
-	motor[Motor16].mst_id = 0x36;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor16].id = 0x16;       
+	motor[Motor16].mst_id = 0x36;	
 	motor[Motor16].tmp.read_flag = 1;
 	motor[Motor16].ctrl.mode 	= spd_mode;
-	motor[Motor16].ctrl.vel_set 	= 2.0f;
+	motor[Motor16].ctrl.vel_set 	= 0.0f;
 	motor[Motor16].ctrl.pos_set 	= 0.0f;
 	motor[Motor16].ctrl.tor_set 	= 0.0f;
 	motor[Motor16].ctrl.cur_set 	= 0.0f;
 	motor[Motor16].ctrl.kp_set 	= 0.0f;
 	motor[Motor16].ctrl.kd_set 	= 0.0f;
 	motor[Motor16].tmp.PMAX		= 12.5f;
-	motor[Motor16].tmp.VMAX		= 30.0f;
+	motor[Motor16].tmp.VMAX		= 200.0f;
 	motor[Motor16].tmp.TMAX		= 10.0f;
 
-	motor[Motor17].id = 0x17;       //0x08
-	motor[Motor17].mst_id = 0x37;	// Êµ¼ÊÃ»ÓÐÓÃÉÏ£¬Ö»×ö±êÊ¶×÷ÓÃ
+	motor[Motor17].id = 0x17;       
+	motor[Motor17].mst_id = 0x37;	
 	motor[Motor17].tmp.read_flag = 1;
 	motor[Motor17].ctrl.mode 	= spd_mode;
-	motor[Motor17].ctrl.vel_set 	= 2.0f;
+	motor[Motor17].ctrl.vel_set 	= 0.0f;
 	motor[Motor17].ctrl.pos_set 	= 0.0f;
 	motor[Motor17].ctrl.tor_set 	= 0.0f;
 	motor[Motor17].ctrl.cur_set 	= 0.0f;
 	motor[Motor17].ctrl.kp_set 	= 0.0f;
 	motor[Motor17].ctrl.kd_set 	= 0.0f;
 	motor[Motor17].tmp.PMAX		= 12.5f;
-	motor[Motor17].tmp.VMAX		= 30.0f;
+	motor[Motor17].tmp.VMAX		= 200.0f;
 	motor[Motor17].tmp.TMAX		= 10.0f;
 
 	
@@ -278,10 +278,10 @@ void dm_motor_init(void)
 }
 /**
 ************************************************************************
-* @brief:      	read_all_motor_data: ¶ÁÈ¡µç»úµÄËùÓÐ¼Ä´æÆ÷µÄÊý¾ÝÐÅÏ¢
-* @param:      	motor_t£ºµç»ú²ÎÊý½á¹¹Ìå
+* @brief:      	read_all_motor_data: ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¼Ä´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢
+* @param:      	motor_tï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
 * @retval:     	void
-* @details:    	Öð´Î·¢ËÍ¶ÁÈ¡ÃüÁî
+* @details:    	ï¿½ï¿½Î·ï¿½ï¿½Í¶ï¿½È¡ï¿½ï¿½ï¿½ï¿½
 ************************************************************************
 **/
 
@@ -342,11 +342,11 @@ void read_all_motor_data(motor_t *motor)
 }
 /**
 ************************************************************************
-* @brief:      	receive_motor_data: ½ÓÊÕµç»ú·µ»ØµÄÊý¾ÝÐÅÏ¢
-* @param:      	motor_t£ºµç»ú²ÎÊý½á¹¹Ìå
-* @param:      	data£º½ÓÊÕµÄÊý¾Ý
+* @brief:      	receive_motor_data: ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½Øµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢
+* @param:      	motor_tï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+* @param:      	dataï¿½ï¿½ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½
 * @retval:     	void
-* @details:    	Öð´Î½ÓÊÕµç»ú»Ø´«µÄ²ÎÊýÐÅÏ¢
+* @details:    	ï¿½ï¿½Î½ï¿½ï¿½Õµï¿½ï¿½ï¿½Ø´ï¿½ï¿½Ä²ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢
 ************************************************************************
 **/
 void receive_motor_data(motor_t *motor, uint8_t *data)
@@ -417,11 +417,11 @@ void receive_motor_data(motor_t *motor, uint8_t *data)
 
 /**
 ************************************************************************
-* @brief:      	fdcan1_rx_callback: CAN1½ÓÊÕ»Øµ÷º¯Êý
+* @brief:      	fdcan1_rx_callback: CAN1ï¿½ï¿½ï¿½Õ»Øµï¿½ï¿½ï¿½ï¿½ï¿½
 * @param:      	void
 * @retval:     	void
-* @details:    	´¦ÀíCAN1½ÓÊÕÖÐ¶Ï»Øµ÷£¬¸ù¾Ý½ÓÊÕµ½µÄIDºÍÊý¾Ý£¬Ö´ÐÐÏàÓ¦µÄ´¦Àí¡£
-*               µ±½ÓÊÕµ½IDÎª0Ê±£¬µ÷ÓÃdm4310_fbdataº¯Êý¸üÐÂMotorµÄ·´À¡Êý¾Ý¡£
+* @details:    	ï¿½ï¿½ï¿½ï¿½CAN1ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶Ï»Øµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý½ï¿½ï¿½Õµï¿½ï¿½ï¿½IDï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½Ö´ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½Ä´ï¿½ï¿½ï¿½ï¿½ï¿½
+*               ï¿½ï¿½ï¿½ï¿½ï¿½Õµï¿½IDÎª0Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½dm4310_fbdataï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Motorï¿½Ä·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¡ï¿½
 ************************************************************************
 **/
 void fdcan1_rx_callback(void)
@@ -433,7 +433,6 @@ void fdcan1_rx_callback(void)
 	{
 		case 0x21: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
 		case 0x22: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
-		
 		case 0x23: dm_motor_fbdata(&motor[Motor3], rx_data); receive_motor_data(&motor[Motor3], rx_data); break;
 		case 0x24: dm_motor_fbdata(&motor[Motor4], rx_data); receive_motor_data(&motor[Motor4], rx_data); break;
 		case 0x25: dm_motor_fbdata(&motor[Motor5], rx_data); receive_motor_data(&motor[Motor5], rx_data); break;

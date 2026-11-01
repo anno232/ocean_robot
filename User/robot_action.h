@@ -1,0 +1,86 @@
+#ifndef ROBOT_ACTION_H
+#define ROBOT_ACTION_H
+
+#include "main.h"
+
+/* 单个位置轴；内部直线单位为 m，角度单位为 rad。 */
+typedef enum {
+    AXIS_LINEAR = 0,
+    AXIS_ANGULAR
+} axis_kind_t;
+
+typedef struct {
+    uint8_t axis_id;          // 轴编号，0 表示尚未配置；新版协议映射待统一
+    uint8_t motor_index;      // motor[] 下标，如 Motor1；不是 CAN ID
+    axis_kind_t kind;
+
+    float position;          // 实际关节位置，由对应编码器反馈换算
+    float target_position;   // 关节目标位置
+    float minimum;           // 最小允许位置
+    float maximum;           // 最大允许位置
+    float position_tolerance;// 到位误差容限，单位同 position
+
+    uint8_t position_valid;  // 1：位置反馈有效
+    uint8_t homed;           // 1：已经建立实际零点参考
+    uint8_t enabled;         // 1：已确认实际使能，不是使能请求
+} axis_t;
+
+typedef struct{
+    uint8_t wrist_id;
+    uint8_t motor_index; //折叠模块对应电机下标
+    uint16_t angle;
+}wrist_t;
+
+
+typedef enum {
+    GRIPPER_UNKNOWN = 0,     // 尚未确认状态；上电清零不表示已释放
+    GRIPPER_CLOSING,
+    GRIPPER_HOLDING,
+    GRIPPER_RELEASING,
+    GRIPPER_RELEASED
+} gripper_state_t;
+
+/* 夹爪按力矩参数组控制，不作为位置轴。 */
+typedef struct {
+    uint8_t left_motor_index;   // 左夹爪 motor[] 下标
+    uint8_t right_motor_index;  // 右夹爪 motor[] 下标
+    uint16_t profile_code;      // 当前使用的夹爪参数组，0 表示未配置
+
+    gripper_state_t state;
+    uint8_t grip_complete;   //已夹紧         
+    uint8_t release_complete;   //已释放
+} gripper_t;
+
+/* 一整组机构：G001、G002、G003 均使用此类型。 */
+typedef struct {
+    uint8_t station_id;      // 1=G001，2=G002，3=G003
+    uint8_t has_horizontal;  // G001 配置为 0，G002/G003 配置为 1
+
+    axis_t horizontal;      // 水平轴，单位 m；has_horizontal=0 时不得使用
+    axis_t lift;            // 升降轴，单位 m
+    axis_t wrist;           // 单电机折叠轴，单位 rad；position 来自独立编码器
+    gripper_t gripper;      // 左右两个夹爪电机及抓牢状态
+} station_t;
+
+extern station_t station_g001;
+extern station_t station_g002;
+extern station_t station_g003;
+
+/* Keil Watch 中修改：1=G001 夹紧，2=G001 释放，3=停止。处理后自动清零。 */
+extern volatile uint8_t gripper_debug_command;
+
+/* 仅发起动作；完成判定和停止需要由后续反馈处理实现。 */
+void gripper_close(gripper_t *gripper);
+void gripper_open(gripper_t *gripper);
+void gripper_stop(gripper_t *gripper);
+void robot_action_debug_process(void);
+/* 周期调用；力矩阈值由 robot_action.c 中 GRIPPER_TORQUE_THRESHOLD 配置。
+ * 当前仅用瞬时力矩阈值判断夹紧；速度归零不保证机械保持夹紧。
+ */
+void gripper_update(gripper_t *gripper);
+
+/* 上述类型仅用于内部数据，不能直接 memcpy 作为串口协议报文。
+ * 实例、电机映射和内部函数放在 robot_action.c 中。
+ * 使用前须配置电机下标、轴类型、行程和容差；清零不代表配置完成。
+ */
+#endif

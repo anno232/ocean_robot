@@ -168,8 +168,12 @@ int main(void)
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M2,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
 	HAL_Delay(10);
 
-  
-
+//   motor[Motor1].ctrl.vel_set  =  0.5f; // G003 右轮
+// motor[Motor4].ctrl.vel_set  = -0.5f; // G003 左轮
+// motor[Motor6].ctrl.vel_set  =  0.5f; // G002 右轮
+// motor[Motor9].ctrl.vel_set  = -0.5f; // G002 左轮
+// motor[Motor11].ctrl.vel_set =  0.5f; // G001 右轮
+// motor[Motor14].ctrl.vel_set = -0.5f; // G001 左轮
 
   // write_motor_data(motor[Motor9].id, 10, spd_mode, 0, 0, 0);
   // write_motor_data(motor[Motor10].id, 10, spd_mode, 0, 0, 0);
@@ -317,9 +321,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == TIM6) {
     HAL_IncTick();
   }
+  /* USER CODE BEGIN Callback 1 */
   if (htim->Instance == TIM3) {
 
-    //  speed_control();
+    speed_control();
 		
 		//   // read_all_motor_data(&motor[Motor1]);
 		
@@ -359,7 +364,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         encoder_read(&hfdcan2, &encoder[0][0]);
     }
 	}
-  /* USER CODE BEGIN Callback 1 */
 
   /* USER CODE END Callback 1 */
 }

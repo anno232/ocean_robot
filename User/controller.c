@@ -107,13 +107,26 @@ void speed_control(void)
     int16_t vel_ch0_dji = rc_to_dji_speed(rc_ctrl.ch0); // 右摇杆左右
     // 4. 根据 9 种模式分配电机 (依据遥控器映射说明)
     switch (current_mode) {
-        case 1: // 模式1：左开关上(1) + 右开关上(1) -> 电机调试
-            motor[Motor1].ctrl.vel_set  = vel_ch3; // 左摇杆上下 -> Motor 1
-            motor[Motor4].ctrl.vel_set  = -vel_ch1; // 右摇杆上下 -> Motor 4
-            motor[Motor2].ctrl.vel_set  = vel_ch2; // 左摇杆左右 -> Motor 2
-            motor[Motor5].ctrl.vel_set  = -vel_ch0; // 右摇杆左右 -> Motor 5
-            break;
+        case 1: // sw1 == 1 && sw2 == 1: six-wheel drive
+        {
+            float wheel_vel = (float)rc_ctrl.ch3 / 660.0f;
+            if (rc_ctrl.ch3 > -RC_DEADZONE && rc_ctrl.ch3 < RC_DEADZONE) {
+                wheel_vel = 0.0f;
+            }
+            if (wheel_vel > 1.0f) {
+                wheel_vel = 1.0f;
+            } else if (wheel_vel < -1.0f) {
+                wheel_vel = -1.0f;
+            }
 
+            motor[Motor1].ctrl.vel_set  =  wheel_vel; // G003 right
+            motor[Motor4].ctrl.vel_set  = -wheel_vel; // G003 left
+            motor[Motor6].ctrl.vel_set  =  wheel_vel; // G002 right
+            motor[Motor9].ctrl.vel_set  = -wheel_vel; // G002 left
+            motor[Motor11].ctrl.vel_set =  wheel_vel; // G001 right
+            motor[Motor14].ctrl.vel_set = -wheel_vel; // G001 left
+            break;
+        }
         case 2: // 模式2：左开关上(1) + 右开关中(3) -> 电机调试
             motor[Motor6].ctrl.vel_set  = vel_ch3; // 左上下 -> Motor 6
             motor[Motor9].ctrl.vel_set  = -vel_ch1; // 右上下 -> Motor 9

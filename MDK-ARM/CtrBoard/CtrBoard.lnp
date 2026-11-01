@@ -52,6 +52,7 @@
 "ctrboard\bsp_encoder.o"
 "ctrboard\pi_usb.o"
 "ctrboard\ws2812.o"
+"ctrboard\robot_action.o"
 "ctrboard\bsp_dji.o"
 "ctrboard\bsp_matlab_ctrl.o"
 "ctrboard\pid_model_system.o"
