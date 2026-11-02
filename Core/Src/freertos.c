@@ -186,7 +186,7 @@ void StartDefaultTask(void *argument)
       }
       ws_color_index = (uint8_t)((ws_color_index + 1U) % 3U);
     }
-    osDelay(1);
+    osDelay(5);
   }
   /* USER CODE END StartDefaultTask */
 }

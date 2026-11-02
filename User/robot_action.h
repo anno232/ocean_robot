@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-/* 单个位置轴；内部直线单位为 m，角度单位为 rad。 */
+/* 单个位置轴；具体单位按机构约定：升降/水平为长度，腕轴为 rad。 */
 typedef enum {
     AXIS_LINEAR = 0,
     AXIS_ANGULAR
@@ -14,11 +14,11 @@ typedef struct {
     uint8_t motor_index;      // motor[] 下标，如 Motor1；不是 CAN ID
     axis_kind_t kind;
 
-    float position;          // 实际关节位置，由对应编码器反馈换算
-    float target_position;   // 关节目标位置
-    float minimum;           // 最小允许位置
-    float maximum;           // 最大允许位置
-    float position_tolerance;// 到位误差容限，单位同 position
+    float position;          // 实际位置，单位与该轴配置一致
+    float target_position;   // 目标位置，单位与该轴配置一致
+    float minimum;           // 最小允许位置，单位与该轴配置一致
+    float maximum;           // 最大允许位置，单位与该轴配置一致
+    float position_tolerance;// 到位误差容限，单位同 position     真的是float吗 激光测距的单位是uint哦 单位mm
 
     uint8_t position_valid;  // 1：位置反馈有效
     uint8_t homed;           // 1：已经建立实际零点参考
@@ -57,7 +57,7 @@ typedef struct {
     uint8_t has_horizontal;  // G001 配置为 0，G002/G003 配置为 1
 
     axis_t horizontal;      // 水平轴，单位 m；has_horizontal=0 时不得使用
-    axis_t lift;            // 升降轴，单位 m
+    axis_t lift;            // 本组升降轴，位置、目标、行程和容差单位均为 mm
     axis_t wrist;           // 单电机折叠轴，单位 rad；position 来自独立编码器
     gripper_t gripper;      // 左右两个夹爪电机及抓牢状态
 } station_t;
@@ -68,12 +68,19 @@ extern station_t station_g003;
 
 /* Keil Watch 中修改：1=G001 夹紧，2=G001 释放，3=停止。处理后自动清零。 */
 extern volatile uint8_t gripper_debug_command;
+/* Keil Watch 中写入目标高度(mm)；处理后自动恢复为 -1，当前用于 G003。 */
+extern volatile float lift_debug_target_mm;
+uint8_t set_lift_target(station_t *station, float target_mm);
 
 /* 仅发起动作；完成判定和停止需要由后续反馈处理实现。 */
 void gripper_close(gripper_t *gripper);
 void gripper_open(gripper_t *gripper);
 void gripper_stop(gripper_t *gripper);
 void robot_action_debug_process(void);
+/* 升降绝对目标设置，单位 mm；返回 1=目标已接受，0=无效/越界。 */
+uint8_t lift_up(station_t *station, float target_mm);
+/* 周期更新框架：编码器、控制器及 DJI 电流输出由用户补全。 */
+void lift_update(station_t *station);
 /* 周期调用；力矩阈值由 robot_action.c 中 GRIPPER_TORQUE_THRESHOLD 配置。
  * 当前仅用瞬时力矩阈值判断夹紧；速度归零不保证机械保持夹紧。
  */

@@ -73,4 +73,5 @@ ctrboard/freertos.o: ..\Core\Src\freertos.c \
   ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_core.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ioreq.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ctlreq.h \
-  ..\User\pi_usb.h ..\User\ws2812.h ..\algorithm\filter.h
+  ..\User\pi_usb.h ..\User\robot_action.h ..\User\ws2812.h \
+  ..\algorithm\filter.h

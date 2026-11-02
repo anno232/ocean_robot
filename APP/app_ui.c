@@ -238,19 +238,19 @@ static KEY_State ADC2KEY(uint16_t adc){
     if(adc >= 65000){
         return KEY_NONE;
     }
-    if(adc >= 26300 && adc <= 26500){
+    if(adc >= 25100 && adc <= 27700){
         return KEY_UP;
     }
-    if(adc >= 13100 && adc <= 13300){
+    if(adc >= 11900 && adc <= 14500){
         return KEY_DOWN;
     }
-      if(adc >= 39600 && adc <= 39800){
+      if(adc >= 38400 && adc <= 41000){
         return KEY_LEFT;
     }
-      if(adc >= 52800 && adc <= 53000){
+      if(adc >= 50600 && adc <= 54200){
         return KEY_RIGHT;
     }
-      if(adc <= 200){
+      if(adc <= 300){
         return KEY_ENTER;
     }
     /* 不在任何按键区间内，视为无按键。 */
