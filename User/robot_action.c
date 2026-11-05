@@ -2,13 +2,17 @@
 #include "dm_motor_ctrl.h"
 #include "dm_motor_drv.h"
 #include "bsp_dji.h"
+#include "bsp_encoder.h"
 #include "app_laser.h"
 #include <math.h>
 
 /* 夹紧力矩阈值，单位 Nm；1.0f 为暂定值，需实测调整。 */
 #define GRIPPER_TORQUE_THRESHOLD 1.0f
-#define LIFT_MAX_SPEED 800.0f
+#define LIFT_MAX_SPEED 800.0f //升降
+#define WRIST_MAX_SPEED 1.0f  //腕部 单位弧度
 #define LIFT_POSITION_DEADBAND 3.0f
+#define HORIZONTAL_POSITION_DEADBAND 3.0f
+
 
 station_t station_g001 = {
     .station_id = 0x01,
@@ -32,19 +36,42 @@ station_t station_g002 = {
 
 station_t station_g003 = {
     .station_id = 0x03,
+    .lift.motor_index = 10U,    //1 * 8 + 2 = 10   motor_dji[1][2]
     .lift.maximum =  400.0f,    //轴向上为正方向 单位mm
-    .lift.minimum =  20.0f,
+    .lift.minimum =  100.0f,
     .has_horizontal = 1U,
+
+    .horizontal ={
+        .axis_id = 0x03,
+        .kind = AXIS_LINEAR,
+        .maximum = 200.0f,
+        .minimum = 0.0f,
+        .motor_index = Motor16,
+    },
+
     .gripper = {
         .left_motor_index = Motor15,
         .right_motor_index = Motor12,
         .state = GRIPPER_UNKNOWN
+    },
+
+    .wrist = {
+        .motor_index = Motor13,
+        .kind = AXIS_ANGULAR,
+        .minimum = 0.0f,
+        .maximum = 0.873f, //50°
+        .position_tolerance = 0.02f
+        
     }
+
+
+
 };
 
 volatile uint8_t gripper_debug_command = 0U;
 
-volatile float lift_debug_target_mm = 200.0f;
+volatile float lift_debug_target_mm = -1.0f;
+volatile float horizontal_debug_target_mm = -1.0f;
 
 //左侧 速度正 面朝电机屁股为逆时针 即为往下夹
 
@@ -90,85 +117,130 @@ void gripper_stop(gripper_t *gripper)
 
 
 static const float kp = 1.0f;
-#define LIFT_MAX_SPEED 800.0f
+#define HORIZONTAL_MAX_SPEED 1.0f
 
 uint8_t set_lift_target(station_t *station, float target_mm)
 {
-    float vel_set;
-    float distance_mm;
-
-    if (station == 0) {
-        return 0U;
-    }
-    if (target_mm < station->lift.minimum || target_mm > station->lift.maximum) {
-        motor_dji[1][2].target = 0.0f;
+    if (station == 0 || target_mm < station->lift.minimum ||
+        target_mm > station->lift.maximum) {
         return 0U;
     }
 
-    /* 目标值先保存；即使激光暂时离线，也不能丢失目标。 */
     station->lift.target_position = target_mm;
-
-    if (!lidar_is_online(LIDAR_0)) {
-        motor_dji[1][2].target = 0.0f;
+    station->lift.target_valid = 1U;
+    return 1U;
+}
+uint8_t set_horizontal_target(station_t *station, float target_mm){
+    if (station == 0 || target_mm < station->horizontal.minimum ||
+        target_mm > station->horizontal.maximum) {
         return 0U;
     }
 
-    distance_mm = (float)lidar_get_distance(LIDAR_0);
-    if (distance_mm <= 0.0f) {
-        motor_dji[1][2].target = 0.0f;
-        return 0U;
-    }
-
-    station->lift.position = distance_mm;
-    station->lift.position_valid = 1U;
-    vel_set = -kp * (target_mm - distance_mm);
-    if (fabsf(vel_set) > LIFT_MAX_SPEED) {
-        vel_set = (vel_set > 0.0f) ? LIFT_MAX_SPEED : -LIFT_MAX_SPEED;
-    }
-    motor_dji[1][2].target = vel_set;
+    station->horizontal.target_position = target_mm;
+    station->horizontal.target_valid = 1U;
     return 1U;
 }
 
-void lift_update(station_t *station)
+
+uint8_t set_wrist_target(station_t *station, float target_rad)
 {
-    uint16_t distance_mm;
-
-    if (station == 0) {
-        return;
+    if (station == 0 || target_rad < station->wrist.minimum ||
+        target_rad > station->wrist.maximum) {
+        return 0U;
     }
 
-    /* LIDAR_1 竖直向下，直接把测距值作为升降位置（mm），不做零点/方向换算。
-     * 只应对实际由 LIDAR_1 观测的那个 station 调用本函数。
-     */
-    if (!lidar_is_online(LIDAR_1)) {
-        station->lift.position_valid = 0U;
-       return;
-    }
-
-    distance_mm = lidar_get_distance(LIDAR_1);
-    if (distance_mm == 0U) {
-        station->lift.position_valid = 0U;
-        return;
-    }
-
-    station->lift.position = (float)distance_mm;
-    station->lift.position_valid = 1U;
-
+    station->wrist.target_position = target_rad;
+    station->wrist.target_valid = 1U;
+    return 1U;
 }
 
+void robot_action_update(void)
+{
+    float error;
+    float speed;
+    uint8_t dji_group = station_g003.lift.motor_index / 8U;
+    uint8_t dji_index = station_g003.lift.motor_index % 8U;
+
+    if (lidar_is_online(LIDAR_0)) {
+        station_g003.lift.position = (float)lidar_get_distance(LIDAR_0);
+        station_g003.lift.position_valid = 1U;
+    } else {
+        station_g003.lift.position_valid = 0U;
+    }
+
+    if (lidar_is_online(LIDAR_1)) {
+        station_g003.horizontal.position = (float)lidar_get_distance(LIDAR_1);
+        station_g003.horizontal.position_valid = 1U;
+    } else {
+        station_g003.horizontal.position_valid = 0U;
+    }
+
+    if (encoder[0][0].valid != 0U) {
+        station_g003.wrist.position = encoder[0][0].ang_rad;
+        station_g003.wrist.position_valid = 1U;
+    } else {
+        station_g003.wrist.position_valid = 0U;
+    }
+
+    if (station_g003.lift.target_valid != 0U &&
+        station_g003.lift.position_valid != 0U) {
+        error = station_g003.lift.target_position - station_g003.lift.position;
+        speed = -kp * error;
+        if (fabsf(error) <= LIFT_POSITION_DEADBAND) {
+            speed = 0.0f;
+        } else if (speed > LIFT_MAX_SPEED) {
+            speed = LIFT_MAX_SPEED;
+        } else if (speed < -LIFT_MAX_SPEED) {
+            speed = -LIFT_MAX_SPEED;
+        }
+        motor_dji[dji_group][dji_index].target = speed;
+    } else {
+        motor_dji[dji_group][dji_index].target = 0.0f;
+    }
+
+    if (station_g003.wrist.target_valid != 0U &&
+        station_g003.wrist.homed != 0U &&
+        station_g003.wrist.position_valid != 0U) {
+        error = station_g003.wrist.target_position - station_g003.wrist.position;
+        speed = (fabsf(error) <= station_g003.wrist.position_tolerance) ? 0.0f : kp * error;
+        if (speed > WRIST_MAX_SPEED) {
+            speed = WRIST_MAX_SPEED;
+        } else if (speed < -WRIST_MAX_SPEED) {
+            speed = -WRIST_MAX_SPEED;
+        }
+        motor[station_g003.wrist.motor_index].ctrl.vel_set = speed;
+    } else {
+        motor[station_g003.wrist.motor_index].ctrl.vel_set = 0.0f;
+    }
+
+    if (station_g003.horizontal.target_valid != 0U &&
+        station_g003.horizontal.position_valid != 0U) {
+        error = station_g003.horizontal.target_position - station_g003.horizontal.position;
+        if (fabsf(error) <= HORIZONTAL_POSITION_DEADBAND) {
+            speed = 0.0f;
+        } else {
+            speed = -kp * error;
+            speed = (speed > HORIZONTAL_MAX_SPEED) ? HORIZONTAL_MAX_SPEED : (speed < -HORIZONTAL_MAX_SPEED) ? -HORIZONTAL_MAX_SPEED : speed;
+        }
+        motor[station_g003.horizontal.motor_index].ctrl.vel_set = speed;
+    } else {
+        motor[station_g003.horizontal.motor_index].ctrl.vel_set = 0.0f;
+    }
+}
 void robot_action_debug_process(void)
 {
     uint8_t command = gripper_debug_command;
-    float target_mm = lift_debug_target_mm;
+    float target_mm = lift_debug_target_mm; //暂时为手动给
+    float horizontal_target_mm = horizontal_debug_target_mm;
 
     if (target_mm >= 0.0f) {
         (void)set_lift_target(&station_g003, target_mm);
-        lift_debug_target_mm = -1.0f;
+        lift_debug_target_mm = -1.0f;//无效值
     }
 
-    if (station_g003.lift.target_position >= station_g003.lift.minimum &&
-        station_g003.lift.target_position <= station_g003.lift.maximum) {
-        (void)set_lift_target(&station_g003, station_g003.lift.target_position);
+    if (horizontal_target_mm >= 0.0f) {
+        (void)set_horizontal_target(&station_g003, horizontal_target_mm);
+        horizontal_debug_target_mm = -1.0f;
     }
 
     if (command == 0U) {
@@ -197,9 +269,6 @@ void gripper_update(gripper_t *gripper)
         return;
     }
 
-    /* 简易判据：左右反馈力矩的绝对值同时达到阈值。
-     * 尚未加入反馈新鲜度、持续确认时间和超时处理。
-     */
     if (fabsf(motor[gripper->left_motor_index].para.tor) >= GRIPPER_TORQUE_THRESHOLD &&
         fabsf(motor[gripper->right_motor_index].para.tor) >= GRIPPER_TORQUE_THRESHOLD) {
         gripper->grip_complete = 1U;

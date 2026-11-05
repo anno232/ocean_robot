@@ -202,7 +202,7 @@ void dm_motor_init(void)
 	motor[Motor12].tmp.VMAX		= 200.0f;
 	motor[Motor12].tmp.TMAX		= 10.0f;
 
-	motor[Motor13].id = 0x13;       
+	motor[Motor13].id = 0x13;       //G003折叠模块  负值为往下闭合
 	motor[Motor13].mst_id = 0x33;	
 	motor[Motor13].tmp.read_flag = 1;
 	motor[Motor13].ctrl.mode 	= spd_mode;
@@ -244,7 +244,7 @@ void dm_motor_init(void)
 	motor[Motor15].tmp.VMAX		= 200.0f;
 	motor[Motor15].tmp.TMAX		= 10.0f;
 
-	motor[Motor16].id = 0x16;       
+	motor[Motor16].id = 0x16;       //G003 水平轴
 	motor[Motor16].mst_id = 0x36;	
 	motor[Motor16].tmp.read_flag = 1;
 	motor[Motor16].ctrl.mode 	= spd_mode;
@@ -258,7 +258,7 @@ void dm_motor_init(void)
 	motor[Motor16].tmp.VMAX		= 200.0f;
 	motor[Motor16].tmp.TMAX		= 10.0f;
 
-	motor[Motor17].id = 0x17;       
+	motor[Motor17].id = 0x17;       //G002 水平轴
 	motor[Motor17].mst_id = 0x37;	
 	motor[Motor17].tmp.read_flag = 1;
 	motor[Motor17].ctrl.mode 	= spd_mode;
@@ -472,6 +472,8 @@ void fdcan3_rx_callback(void)
 		case 0x34: dm_motor_fbdata(&motor[Motor14], rx_data); receive_motor_data(&motor[Motor14], rx_data); break;
 		case 0x35: dm_motor_fbdata(&motor[Motor15], rx_data); receive_motor_data(&motor[Motor15], rx_data); break;
 		case 0x36: dm_motor_fbdata(&motor[Motor16], rx_data); receive_motor_data(&motor[Motor16], rx_data); break;
+		case 0x37: dm_motor_fbdata(&motor[Motor17], rx_data); receive_motor_data(&motor[Motor17], rx_data); break;
+		
 	
 
  		//case 0x00: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;

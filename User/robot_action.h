@@ -23,6 +23,7 @@ typedef struct {
     uint8_t position_valid;  // 1：位置反馈有效
     uint8_t homed;           // 1：已经建立实际零点参考
     uint8_t enabled;         // 1：已确认实际使能，不是使能请求
+    uint8_t target_valid;
 } axis_t;
 
 typedef struct{
@@ -56,7 +57,7 @@ typedef struct {
     uint8_t station_id;      // 1=G001，2=G002，3=G003
     uint8_t has_horizontal;  // G001 配置为 0，G002/G003 配置为 1
 
-    axis_t horizontal;      // 水平轴，单位 m；has_horizontal=0 时不得使用
+    axis_t horizontal;      // 水平轴，单位 mm；has_horizontal=0 时不得使用
     axis_t lift;            // 本组升降轴，位置、目标、行程和容差单位均为 mm
     axis_t wrist;           // 单电机折叠轴，单位 rad；position 来自独立编码器
     gripper_t gripper;      // 左右两个夹爪电机及抓牢状态
@@ -70,7 +71,12 @@ extern station_t station_g003;
 extern volatile uint8_t gripper_debug_command;
 /* Keil Watch 中写入目标高度(mm)；处理后自动恢复为 -1，当前用于 G003。 */
 extern volatile float lift_debug_target_mm;
+/* Keil Watch 中写入 G003 水平目标(mm)；处理后自动恢复为 -1。 */
+extern volatile float horizontal_debug_target_mm;
 uint8_t set_lift_target(station_t *station, float target_mm);
+uint8_t set_horizontal_target(station_t *station, float target_mm);
+uint8_t set_wrist_target(station_t *station, float target_rad);
+void robot_action_update(void);
 
 /* 仅发起动作；完成判定和停止需要由后续反馈处理实现。 */
 void gripper_close(gripper_t *gripper);
@@ -78,9 +84,6 @@ void gripper_open(gripper_t *gripper);
 void gripper_stop(gripper_t *gripper);
 void robot_action_debug_process(void);
 /* 升降绝对目标设置，单位 mm；返回 1=目标已接受，0=无效/越界。 */
-uint8_t lift_up(station_t *station, float target_mm);
-/* 周期更新框架：编码器、控制器及 DJI 电流输出由用户补全。 */
-void lift_update(station_t *station);
 /* 周期调用；力矩阈值由 robot_action.c 中 GRIPPER_TORQUE_THRESHOLD 配置。
  * 当前仅用瞬时力矩阈值判断夹紧；速度归零不保证机械保持夹紧。
  */

@@ -47,4 +47,5 @@ ctrboard/robot_action.o: ..\User\robot_action.c ..\User\robot_action.h \
   ..\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal_pcd_ex.h \
   ..\User\dm_motor_ctrl.h ..\User\dm_motor_drv.h ..\Core\Inc\fdcan.h \
   ..\Core\Inc\main.h ..\User\bsp_fdcan.h ..\MATLAB\bsp_dji.h \
-  ..\User\bsp_fdcan.h ..\APP\app_laser.h ..\Core\Inc\stp23l.h
+  ..\User\bsp_fdcan.h ..\User\bsp_encoder.h ..\APP\app_laser.h \
+  ..\Core\Inc\stp23l.h

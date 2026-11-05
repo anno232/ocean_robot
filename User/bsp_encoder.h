@@ -11,6 +11,7 @@ typedef struct{
   int32_t ecd_rel; //相对于上位机设定的位置的增量值
   float ang_rad;
   float ang_deg;
+  volatile uint8_t valid;
 }encoder_t;
 
 typedef enum
@@ -43,5 +44,6 @@ void encoder_set_zero(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder);
 void encoder_update(encoder_t *encoder, uint8_t *data);
 
 extern encoder_t encoder[3][2];
+
 
 #endif /* __BSP_ENCODER_H__ */

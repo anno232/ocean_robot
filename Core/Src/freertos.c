@@ -151,8 +151,9 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
     pi_usb_process();
-    robot_action_debug_process();
     lidar_process();
+    robot_action_debug_process();
+    robot_action_update();
 
  
 		// LCD_ShowIntNum(10, 30, adc_val[0], 5, LIGHTGREEN, BLACK, 16);

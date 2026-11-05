@@ -353,7 +353,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       PID_MODEL_SYSTEM_step();
       matlab_motor_outport_update();
       
-      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);
+      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, 0, 0, FRONT);  //暂时ban掉12dji
 
   
 
