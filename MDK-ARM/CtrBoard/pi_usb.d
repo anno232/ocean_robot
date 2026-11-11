@@ -1,6 +1,6 @@
 ctrboard/pi_usb.o: ..\User\pi_usb.c ..\User\pi_usb.h \
-  D:\keil5\ARM\ARMCLANG\Bin\..\include\stdint.h \
-  ..\USB_DEVICE\App\usbd_cdc_if.h \
+  D:\keil5\ARM\ARMCLANG\Bin\..\include\stdint.h ..\User\mcu_protocol.h \
+  ..\APP\app_mcu_protocol.h ..\USB_DEVICE\App\usbd_cdc_if.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Class\CDC\Inc\usbd_cdc.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_ioreq.h \
   ..\Middlewares\ST\STM32_USB_Device_Library\Core\Inc\usbd_def.h \

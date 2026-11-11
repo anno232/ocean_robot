@@ -1285,6 +1285,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\robot_action.c</FilePath>
             </File>
+            <File>
+              <FileName>mcu_protocol.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\mcu_protocol.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1319,6 +1324,11 @@
               <FileName>app_ui.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\APP\app_ui.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_mcu_protocol.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\APP\app_mcu_protocol.c</FilePath>
             </File>
           </Files>
         </Group>

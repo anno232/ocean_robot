@@ -22,11 +22,23 @@ Dialog DLL:      TCM.DLL V1.48.0.0
  
 <h2>Project:</h2>
 D:\º£Ñó»úÆ÷ÈË\MDK-ARM\CtrBoard.uvprojx
-Project File Date:  11/02/2026
+Project File Date:  11/08/2026
 
 <h2>Output:</h2>
 *** Using Compiler 'V6.15', folder: 'D:\keil5\ARM\ARMCLANG\Bin'
 Build target 'CtrBoard'
+../User/controller.c(1): warning: In file included from...
+../User/controller.h(5): warning: In file included from...
+../User/uart_bsp.h(27): warning: 'packed' attribute ignored [-Wignored-attributes]
+typedef __packed struct
+        ^
+../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_def.h(117): note: expanded from macro '__packed'
+    #define __packed  __attribute__((packed))
+                                     ^
+1 warning generated.
+compiling controller.c...
+compiling pi_usb.c...
+compiling robot_action.c...
 ../Core/Src/freertos.c(33): warning: In file included from...
 ../User\controller.h(5): warning: In file included from...
 ../User/uart_bsp.h(27): warning: 'packed' attribute ignored [-Wignored-attributes]
@@ -37,10 +49,31 @@ typedef __packed struct
                                      ^
 1 warning generated.
 compiling freertos.c...
+../User/dm_motor_ctrl.c(5): warning: In file included from...
+../User/uart_bsp.h(27): warning: 'packed' attribute ignored [-Wignored-attributes]
+typedef __packed struct
+        ^
+../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_def.h(117): note: expanded from macro '__packed'
+    #define __packed  __attribute__((packed))
+                                     ^
+1 warning generated.
+compiling dm_motor_ctrl.c...
+compiling dm_motor_drv.c...
+../Core/Src/main.c(38): warning: In file included from...
+../User\controller.h(5): warning: In file included from...
+../User/uart_bsp.h(27): warning: 'packed' attribute ignored [-Wignored-attributes]
+typedef __packed struct
+        ^
+../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_def.h(117): note: expanded from macro '__packed'
+    #define __packed  __attribute__((packed))
+                                     ^
+1 warning generated.
+compiling main.c...
+compiling app_mcu_protocol.c...
 linking...
-Program Size: Code=136076 RO-data=14488 RW-data=628 ZI-data=47788  
+Program Size: Code=143628 RO-data=17936 RW-data=796 ZI-data=59300  
 FromELF: creating hex file...
-"CtrBoard\CtrBoard.axf" - 0 Error(s), 1 Warning(s).
+"CtrBoard\CtrBoard.axf" - 0 Error(s), 4 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -63,7 +96,7 @@ Package Vendor: Keil
 
    * Component: ARM::CMSIS:CORE:5.4.0
       Include file:  CMSIS\Core\Include\tz_context.h
-Build Time Elapsed:  00:00:02
+Build Time Elapsed:  00:00:03
 </pre>
 </body>
 </html>

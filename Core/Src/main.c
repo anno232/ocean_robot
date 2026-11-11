@@ -44,7 +44,7 @@
 #include "pi_usb.h"
 #include "ws2812.h"
 #include "filter.h"
-
+#include "FreeRTOS.h"
 
 
 /* USER CODE END Includes */
@@ -73,6 +73,8 @@ int32_t spd_dji2 = 0;
 
 
 uint16_t adc_val[1];
+
+
 
 // static uint32_t ws_color_tick = 0U;
 // static uint8_t ws_color_index = 0U;
@@ -150,7 +152,7 @@ int main(void)
 	bsp_can_init();
 	dm_motor_init();
 
-  lidar_init();//激光初始化
+  laser_init();//激光初始化
   encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
   
   HAL_Delay(50);
@@ -167,6 +169,9 @@ int main(void)
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M1,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
   matlab_motor_para_init(&hfdcan2,CAN_ID_DJI_M2,VEL,10,3,0.01,20,0,0,0,10,0,0,0,20);
 	HAL_Delay(10);
+
+
+
 
 //   motor[Motor1].ctrl.vel_set  =  0.5f; // G003 右轮
 // motor[Motor4].ctrl.vel_set  = -0.5f; // G003 左轮
@@ -222,6 +227,7 @@ int main(void)
   while (1)
   {
     
+  
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -291,17 +297,17 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    lidar_uart_rx_cplt(huart);
+    laser_uart_rx_cplt(huart);
 }
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
-    lidar_uart_rx_event(huart, Size);
+    laser_uart_rx_event(huart, Size);
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
-    lidar_uart_error_cplt(huart);
+    laser_uart_error_cplt(huart);
 }
 /* USER CODE END 4 */
 

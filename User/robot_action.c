@@ -12,41 +12,136 @@
 #define WRIST_MAX_SPEED 1.0f  //腕部 单位弧度
 #define LIFT_POSITION_DEADBAND 3.0f
 #define HORIZONTAL_POSITION_DEADBAND 3.0f
+#define GRIPPER_CONFIRM_MS 100U
 
 
 station_t station_g001 = {
     .station_id = 0x01,
     .has_horizontal = 0U,
+
+    .lift = {
+        .axis_id = 0x01,
+        .kind = AXIS_LINEAR,
+        .motor_type = AXIS_MOTOR_DJI,
+        .motor_index = 8U,    //1 * 8 + 0 = 8  motor_dji[1][0]
+        .positive_direction = 0, //待确认：传感器读数增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：传感器读数到轴坐标的零点偏移
+        .homing_supported = -1,
+        .feedback_source = AXIS_FEEDBACK_LASER,
+        .feedback_index = LASER_0,
+        .maximum =  400.0f,    //轴向上为正方向 单位mm
+        .minimum =  100.0f,
+    },
+    
     .gripper = {
         .left_motor_index = Motor5,
         .right_motor_index = Motor2,
         .state = GRIPPER_UNKNOWN
+    },
+
+    .wrist = {
+        .axis_id = 0x06,
+        .kind = AXIS_ANGULAR,
+        .motor_type = AXIS_MOTOR_DM,
+        .motor_index = Motor3,
+        .positive_direction = 0, //待确认：反馈角度增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：传感器读数到轴坐标的零点偏移
+        .homing_supported = -1,
+        .feedback_source = AXIS_FEEDBACK_ENCODER,
+        .feedback_index = 2, //encoder[0][2]
+        .minimum = 0.0f,
+        .maximum = 0.873f, //50°
+        .position_tolerance = 0.02f
+        
     }
 };
 
 station_t station_g002 = {
     .station_id = 0x02,
     .has_horizontal = 1U,
+
+    .lift = {
+        .axis_id = 0x03,
+        .kind = AXIS_LINEAR,
+        .motor_type = AXIS_MOTOR_DJI,
+        .motor_index = 9U,    //1 * 8 + 1 = 9   motor_dji[1][1]
+        .positive_direction = 0, //待确认：传感器读数增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：传感器读数到轴坐标的零点偏移
+        .feedback_source = AXIS_FEEDBACK_LASER,
+        .feedback_index = LASER_1,
+        .homing_supported = -1,
+        .maximum =  400.0f,           //轴向上为正方向 单位mm
+        .minimum =  100.0f,
+        .position_tolerance = 2.0f,
+    },
+
+    .horizontal ={
+        .axis_id = 0x02,    
+        .kind = AXIS_LINEAR,
+        .motor_type = AXIS_MOTOR_DM,
+        .maximum = 200.0f,
+        .minimum = 10.0f,
+        .motor_index = Motor17,
+        .positive_direction = 0, //待确认：传感器读数增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：传感器读数到轴坐标的零点偏移
+        .feedback_source = AXIS_FEEDBACK_LASER,
+        .feedback_index = LASER_2,
+        .homing_supported = -1,
+    },
+
     .gripper = {
         .left_motor_index = Motor10,
         .right_motor_index = Motor7,
         .state = GRIPPER_UNKNOWN
+    },
+
+    .wrist = {
+        .axis_id = 0x07,
+        .kind = AXIS_ANGULAR,
+        .motor_type = AXIS_MOTOR_DM,
+        .motor_index = Motor8,
+        .positive_direction = 0, //待确认：反馈角度增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：传感器读数到轴坐标的零点偏移
+        .feedback_source = AXIS_FEEDBACK_ENCODER,
+        .feedback_index = 1, //encoder[0][1]
+        .homing_supported = -1,
+        .minimum = 0.0f,
+        .maximum = 0.873f, //50°
+        .position_tolerance = 0.02f
+        
     }
 };
 
 station_t station_g003 = {
     .station_id = 0x03,
-    .lift.motor_index = 10U,    //1 * 8 + 2 = 10   motor_dji[1][2]
-    .lift.maximum =  400.0f,    //轴向上为正方向 单位mm
-    .lift.minimum =  100.0f,
     .has_horizontal = 1U,
 
-    .horizontal ={
-        .axis_id = 0x03,
+    .lift = {
+        .axis_id = 0x05,
         .kind = AXIS_LINEAR,
+        .motor_type = AXIS_MOTOR_DJI,
+        .motor_index = 10U,    //1 * 8 + 2 = 10   motor_dji[1][2]
+        .feedback_source = AXIS_FEEDBACK_LASER,
+        .feedback_index = LASER_3,
+        .positive_direction = 0, //待确认：LASER_0 距离增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：激光距离到升降坐标的零点偏移
+        .homing_supported = -1,
+        .maximum =  400.0f,    //轴向上为正方向 单位mm
+        .minimum =  100.0f,
+    },
+   
+    .horizontal ={
+        .axis_id = 0x04,    
+        .kind = AXIS_LINEAR,
+        .motor_type = AXIS_MOTOR_DM,
+        .feedback_source = AXIS_FEEDBACK_LASER,
+        .feedback_index = LASER_4,
+        .positive_direction = 0, //待确认：LASER_1 距离增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：激光距离到水平坐标的零点偏移
         .maximum = 200.0f,
         .minimum = 0.0f,
         .motor_index = Motor16,
+        .homing_supported = -1,
     },
 
     .gripper = {
@@ -56,15 +151,20 @@ station_t station_g003 = {
     },
 
     .wrist = {
-        .motor_index = Motor13,
+        .axis_id = 0x08,
         .kind = AXIS_ANGULAR,
+        .motor_type = AXIS_MOTOR_DM,
+        .motor_index = Motor13,
+        .feedback_source = AXIS_FEEDBACK_ENCODER,
+        .feedback_index = 0U, //encoder[0][0]
+        .positive_direction = 0, //待确认：编码器角度增大时填 +1 或 -1
+        .zero_offset = 0.0f,     //待填写：编码器角度到折叠腕坐标的零点偏移
+        .homing_supported = -1,
         .minimum = 0.0f,
         .maximum = 0.873f, //50°
         .position_tolerance = 0.02f
         
     }
-
-
 
 };
 
@@ -87,6 +187,7 @@ void gripper_close(gripper_t *gripper){
     gripper->state = GRIPPER_CLOSING;
     gripper->grip_complete = 0U;
     gripper->release_complete = 0U;
+    gripper->detector_timing = 0U;
 }
 
 void gripper_open(gripper_t *gripper){
@@ -102,6 +203,7 @@ void gripper_open(gripper_t *gripper){
     gripper->state = GRIPPER_RELEASING;
     gripper->grip_complete = 0U;
     gripper->release_complete = 0U;
+    gripper->detector_timing = 0U;
 }
 
 void gripper_stop(gripper_t *gripper)
@@ -161,15 +263,15 @@ void robot_action_update(void)
     uint8_t dji_group = station_g003.lift.motor_index / 8U;
     uint8_t dji_index = station_g003.lift.motor_index % 8U;
 
-    if (lidar_is_online(LIDAR_0)) {
-        station_g003.lift.position = (float)lidar_get_distance(LIDAR_0);
+    if (laser_is_online(LASER_0)) {
+        station_g003.lift.position = (float)laser_get_distance(LASER_0);
         station_g003.lift.position_valid = 1U;
     } else {
         station_g003.lift.position_valid = 0U;
     }
 
-    if (lidar_is_online(LIDAR_1)) {
-        station_g003.horizontal.position = (float)lidar_get_distance(LIDAR_1);
+    if (laser_is_online(LASER_1)) {
+        station_g003.horizontal.position = (float)laser_get_distance(LASER_1);
         station_g003.horizontal.position_valid = 1U;
     } else {
         station_g003.horizontal.position_valid = 0U;
@@ -260,6 +362,10 @@ void robot_action_debug_process(void)
 
 void gripper_update(gripper_t *gripper)
 {
+    uint32_t now = HAL_GetTick();
+    motor_t *left;
+    motor_t *right;
+
     if (gripper == 0 || gripper->left_motor_index >= num || gripper->right_motor_index >= num ||
         !isfinite(GRIPPER_TORQUE_THRESHOLD) || GRIPPER_TORQUE_THRESHOLD <= 0.0f) {
         return;
@@ -269,9 +375,37 @@ void gripper_update(gripper_t *gripper)
         return;
     }
 
-    if (fabsf(motor[gripper->left_motor_index].para.tor) >= GRIPPER_TORQUE_THRESHOLD &&
-        fabsf(motor[gripper->right_motor_index].para.tor) >= GRIPPER_TORQUE_THRESHOLD) {
-        gripper->grip_complete = 1U;
-        gripper->state = GRIPPER_HOLDING;
+    left = &motor[gripper->left_motor_index];
+    right = &motor[gripper->right_motor_index];
+
+    if (fabsf(left->para.tor) >= GRIPPER_TORQUE_THRESHOLD &&
+        fabsf(right->para.tor) >= GRIPPER_TORQUE_THRESHOLD) {
+        if (gripper->detector_timing == 0U) {
+            gripper->detector_since_tick = now;
+            gripper->detector_timing = 1U;
+        } else if ((uint32_t)(now - gripper->detector_since_tick) >= GRIPPER_CONFIRM_MS) {
+            gripper_stop(gripper);
+            gripper->grip_complete = 1U;
+            gripper->state = GRIPPER_HOLDING;
+        }
+    } else {
+        gripper->detector_timing = 0U;
     }
+}
+
+uint8_t robot_action_gripper_start(uint8_t station_id, uint8_t phase_code)
+{
+    if (station_id != 3U || phase_code != 6U) return 0U;
+    gripper_close(&station_g003.gripper);
+    return 1U;
+}
+
+uint8_t robot_action_gripper_poll(uint8_t station_id)
+{
+    gripper_t *gripper;
+    if (station_id != 3U) return 2U;
+    gripper = &station_g003.gripper;
+    gripper_update(gripper);
+    if (gripper->state == GRIPPER_HOLDING && gripper->grip_complete != 0U) return 1U;
+    return 0U;
 }

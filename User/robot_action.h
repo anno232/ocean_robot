@@ -9,20 +9,49 @@ typedef enum {
     AXIS_ANGULAR
 } axis_kind_t;
 
-typedef struct {
-    uint8_t axis_id;          // 轴编号，0 表示尚未配置；新版协议映射待统一
-    uint8_t motor_index;      // motor[] 下标，如 Motor1；不是 CAN ID
-    axis_kind_t kind;
+typedef enum {
+    AXIS_MOTOR_UNSET = 0,
+    AXIS_MOTOR_DM,
+    AXIS_MOTOR_DJI
+} axis_motor_type_t;
 
-    float position;          // 实际位置，单位与该轴配置一致
-    float target_position;   // 目标位置，单位与该轴配置一致
-    float minimum;           // 最小允许位置，单位与该轴配置一致
-    float maximum;           // 最大允许位置，单位与该轴配置一致
-    float position_tolerance;// 到位误差容限，单位同 position     真的是float吗 激光测距的单位是uint哦 单位mm
+typedef enum {
+    AXIS_FEEDBACK_UNSET = 0,
+    AXIS_FEEDBACK_MOTOR,
+    AXIS_FEEDBACK_ENCODER,
+    AXIS_FEEDBACK_LASER
+} axis_feedback_source_t;
+
+typedef struct {
+    uint8_t axis_id;          // 1026 协议轴编号，0 表示尚未配置
+    axis_kind_t kind;
+    axis_motor_type_t motor_type;
+    uint8_t motor_index;      // DM: MotorN；DJI: motor_dji 的 group * 8 + index
+    axis_feedback_source_t feedback_source;
+    uint8_t feedback_index;   // 激光通道号或 encoder[0][index] 下标
+    int8_t positive_direction;// +1/-1；0 表示尚未确认   
+    float zero_offset;        // 传感器读数到轴坐标的零点偏移，单位 mm 或 rad
+    uint8_t zero_reference_valid;
+    float maximum_speed;      // mm/s 或 rad/s；0 表示尚未配置
+    int8_t homing_supported;  // -1 未确认，0 不支持，1 支持
+
+    float position;           // 实际位置，单位 mm 或 rad
+    float velocity;           // 实际速度，单位 mm/s 或 rad/s
+    int64_t encoder_count;     // 原始编码器计数
+    uint64_t acquired_ns;      // 最近一次有效位置采样时间
+    uint16_t error_code;
+    float target_position;    // 目标位置，单位 mm 或 rad
+    float minimum;            // 最小允许位置，单位 mm 或 rad
+    float maximum;            // 最大允许位置，单位 mm 或 rad
+    float position_tolerance; // 到位误差容限，单位 mm 或 rad
 
     uint8_t position_valid;  // 1：位置反馈有效
+    uint8_t velocity_valid;
+    uint8_t encoder_valid;
     uint8_t homed;           // 1：已经建立实际零点参考
     uint8_t enabled;         // 1：已确认实际使能，不是使能请求
+    uint8_t negative_limit;
+    uint8_t positive_limit;
     uint8_t target_valid;
 } axis_t;
 
@@ -41,15 +70,15 @@ typedef enum {
     GRIPPER_RELEASED
 } gripper_state_t;
 
-/* 夹爪按力矩参数组控制，不作为位置轴。 */
+/* 夹爪按固定力矩控制，不作为位置轴。 */
 typedef struct {
     uint8_t left_motor_index;   // 左夹爪 motor[] 下标
     uint8_t right_motor_index;  // 右夹爪 motor[] 下标
-    uint16_t profile_code;      // 当前使用的夹爪参数组，0 表示未配置
-
     gripper_state_t state;
     uint8_t grip_complete;   //已夹紧         
     uint8_t release_complete;   //已释放
+    uint8_t detector_timing;
+    uint32_t detector_since_tick;
 } gripper_t;
 
 /* 一整组机构：G001、G002、G003 均使用此类型。 */
@@ -84,10 +113,10 @@ void gripper_open(gripper_t *gripper);
 void gripper_stop(gripper_t *gripper);
 void robot_action_debug_process(void);
 /* 升降绝对目标设置，单位 mm；返回 1=目标已接受，0=无效/越界。 */
-/* 周期调用；力矩阈值由 robot_action.c 中 GRIPPER_TORQUE_THRESHOLD 配置。
- * 当前仅用瞬时力矩阈值判断夹紧；速度归零不保证机械保持夹紧。
- */
+/* 周期调用；需要两侧有效反馈连续达到力矩阈值后才确认夹紧。 */
 void gripper_update(gripper_t *gripper);
+uint8_t robot_action_gripper_start(uint8_t station_id, uint8_t phase_code);
+uint8_t robot_action_gripper_poll(uint8_t station_id);
 
 /* 上述类型仅用于内部数据，不能直接 memcpy 作为串口协议报文。
  * 实例、电机映射和内部函数放在 robot_action.c 中。

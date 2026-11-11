@@ -29,7 +29,7 @@
 #define STP23L_POINT_COUNT 12
 
 /* 单板最多支持的雷达数 */
-#define STP23L_MAX_LIDAR   9
+#define STP23L_MAX_LASER   9
 
 
 /* ========== 数据结构 ========== */

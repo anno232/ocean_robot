@@ -158,7 +158,7 @@ static void ui_draw_page(void){
             case UI_LASER:
                 LCD_ShowString(10, 10, (const uint8_t *)"LASER DATA",WHITE, BLACK, 16, 0);
 
-                for(uint8_t i = 0; i < LIDAR_COUNT; i++){
+                for(uint8_t i = 0; i < LASER_COUNT; i++){
                     uint8_t label[] = "Laser0:";
                     label[5] = '0' + i;
                     
@@ -204,13 +204,13 @@ static void ui_draw_data(void)
     switch (current_page)
     {
     case UI_LASER:
-        for (uint8_t i = 0; i < LIDAR_COUNT; i++)
+        for (uint8_t i = 0; i < LASER_COUNT; i++)
         {
             uint16_t y = 50U + i * 25U;
 
-            if (lidar_is_online(i))
+            if (laser_is_online(i))
             {
-                LCD_ShowIntNum(100, y, lidar_get_distance(i),
+                LCD_ShowIntNum(100, y, laser_get_distance(i),
                                5, WHITE, BLACK, 16);
             }
             else

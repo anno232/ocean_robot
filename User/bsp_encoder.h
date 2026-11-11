@@ -43,7 +43,7 @@ void encoder_read(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder);
 void encoder_set_zero(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder);
 void encoder_update(encoder_t *encoder, uint8_t *data);
 
-extern encoder_t encoder[3][2];
+extern encoder_t encoder[1][3];
 
 
 #endif /* __BSP_ENCODER_H__ */

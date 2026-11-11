@@ -4,7 +4,7 @@
 
 
 extern motor_dji_t motor_dji[3][8];
-extern encoder_t encoder[3][2];
+
 /**
 ************************************************************************
 * @brief:      	bsp_can_init(void)

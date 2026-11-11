@@ -6,7 +6,7 @@
 #define FORWARD_FRAME_SIZE 11U
 #define LASER_TIMEOUT_MS 500U
 
-static STP23L_Handle direct_lidar;
+static STP23L_Handle direct_laser;
 static uint8_t direct_rx;
 /* Explicit scatter placement in AXI SRAM: DMA1 cannot access DTCM. */
 static uint8_t forward_dma[FORWARD_DMA_SIZE]
@@ -22,9 +22,9 @@ static volatile uint8_t direct_restart;
 static uint32_t direct_tick;
 static uint32_t direct_frames;
 static uint8_t direct_seen;
-volatile uint32_t lidar_forward_frames;
-volatile uint32_t lidar_forward_bad_frames;
-volatile uint32_t lidar_uart_errors;
+volatile uint32_t laser_forward_frames;
+volatile uint32_t laser_forward_bad_frames;
+volatile uint32_t laser_uart_errors;
 
 static HAL_StatusTypeDef forward_start(void)
 {
@@ -49,10 +49,10 @@ static void forward_feed(uint8_t byte)
         }
         forward_tick = HAL_GetTick();
         forward_seen = 1U;
-        ++lidar_forward_frames;
+        ++laser_forward_frames;
         forward_count = 0U;
     } else {
-        ++lidar_forward_bad_frames;
+        ++laser_forward_bad_frames;
         for (i = 1U; i < FORWARD_FRAME_SIZE; ++i) {
             if (forward_frame[i] == 0x7BU) break;
         }
@@ -61,30 +61,30 @@ static void forward_feed(uint8_t byte)
     }
 }
 
-void lidar_init(void)
+void laser_init(void)
 {
-    STP23L_Init(&direct_lidar, NULL);
+    STP23L_Init(&direct_laser, NULL);
     memset((void *)forward_distance, 0, sizeof(forward_distance));
     forward_seen = 0U;
     direct_seen = 0U;
     direct_frames = 0U;
-    lidar_forward_frames = 0U;
-    lidar_forward_bad_frames = 0U;
-    lidar_uart_errors = 0U;
+    laser_forward_frames = 0U;
+    laser_forward_bad_frames = 0U;
+    laser_uart_errors = 0U;
     direct_restart = (HAL_UART_Receive_IT(&huart10, &direct_rx, 1U) != HAL_OK);
     forward_restart = (forward_start() != HAL_OK);
 }
 
-void lidar_uart_rx_cplt(UART_HandleTypeDef *huart)
+void laser_uart_rx_cplt(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART10) {
-        STP23L_FeedByte(&direct_lidar, direct_rx);
+        STP23L_FeedByte(&direct_laser, direct_rx);
         if (HAL_UART_Receive_IT(&huart10, &direct_rx, 1U) != HAL_OK)
             direct_restart = 1U;
     }
 }
 
-void lidar_uart_rx_event(UART_HandleTypeDef *huart, uint16_t size)
+void laser_uart_rx_event(UART_HandleTypeDef *huart, uint16_t size)
 {
     uint16_t end;
     if (huart->Instance != USART1 || forward_restart || size > FORWARD_DMA_SIZE) return;
@@ -98,24 +98,24 @@ void lidar_uart_rx_event(UART_HandleTypeDef *huart, uint16_t size)
     }
 }
 
-void lidar_uart_error_cplt(UART_HandleTypeDef *huart)
+void laser_uart_error_cplt(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART1) {
-        ++lidar_uart_errors;
+        ++laser_uart_errors;
         forward_restart = 1U;
         forward_seen = 0U;
     } else if (huart->Instance == USART10) {
-        ++lidar_uart_errors;
+        ++laser_uart_errors;
         direct_restart = 1U;
     }
 }
 
 /* Retry outside interrupts; do not block or draw the LCD in UART callbacks. */
-void lidar_process(void)
+void laser_process(void)
 {
     if (direct_restart) {
         (void)HAL_UART_AbortReceive(&huart10);
-        STP23L_Init(&direct_lidar, NULL);
+        STP23L_Init(&direct_laser, NULL);
         direct_seen = 0U;
         direct_frames = 0U;
         direct_restart = 0U;
@@ -127,25 +127,25 @@ void lidar_process(void)
         forward_restart = 0U;
         if (forward_start() != HAL_OK) forward_restart = 1U;
     }
-    if (direct_lidar.frame_count != direct_frames) {
-        direct_frames = direct_lidar.frame_count;
+    if (direct_laser.frame_count != direct_frames) {
+        direct_frames = direct_laser.frame_count;
         direct_tick = HAL_GetTick();
         direct_seen = 1U;
     }
 }
 
-uint16_t lidar_get_distance(uint8_t idx)
+uint16_t laser_get_distance(uint8_t idx)
 {
-    if (idx == LIDAR_0) return direct_lidar.distance_mm;
-    return (idx < LIDAR_COUNT) ? forward_distance[idx - 1U] : 0U;
+    if (idx == LASER_0) return direct_laser.distance_mm;
+    return (idx < LASER_COUNT) ? forward_distance[idx - 1U] : 0U;
 }
 
-uint8_t lidar_is_online(uint8_t idx)
+uint8_t laser_is_online(uint8_t idx)
 {
-    if (idx == LIDAR_0)
+    if (idx == LASER_0)
         return (uint8_t)(direct_seen && !direct_restart &&
                         (HAL_GetTick() - direct_tick < LASER_TIMEOUT_MS));
-    if (idx < LIDAR_COUNT)
+    if (idx < LASER_COUNT)
         return (uint8_t)(forward_seen && !forward_restart &&
                         (HAL_GetTick() - forward_tick < LASER_TIMEOUT_MS));
     return 0U;

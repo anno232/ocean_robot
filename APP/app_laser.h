@@ -6,18 +6,18 @@
 
 /* 0: USART10 direct laser; 1..4: F103 channels via USART1. */
 typedef enum {
-    LIDAR_0 = 0, LIDAR_1, LIDAR_2, LIDAR_3, LIDAR_4, LIDAR_COUNT
-} LIDAR_ID;
+    LASER_0 = 0, LASER_1, LASER_2, LASER_3, LASER_4, LASER_COUNT
+} LASER_ID;
 
-void lidar_init(void);
-void lidar_process(void);
-void lidar_uart_rx_cplt(UART_HandleTypeDef *huart);
-void lidar_uart_rx_event(UART_HandleTypeDef *huart, uint16_t size);
-void lidar_uart_error_cplt(UART_HandleTypeDef *huart);
-uint16_t lidar_get_distance(uint8_t idx);
-uint8_t lidar_is_online(uint8_t idx);
-extern volatile uint32_t lidar_forward_frames;
-extern volatile uint32_t lidar_forward_bad_frames;
-extern volatile uint32_t lidar_uart_errors;
+void laser_init(void);
+void laser_process(void);
+void laser_uart_rx_cplt(UART_HandleTypeDef *huart);
+void laser_uart_rx_event(UART_HandleTypeDef *huart, uint16_t size);
+void laser_uart_error_cplt(UART_HandleTypeDef *huart);
+uint16_t laser_get_distance(uint8_t idx);
+uint8_t laser_is_online(uint8_t idx);
+extern volatile uint32_t laser_forward_frames;
+extern volatile uint32_t laser_forward_bad_frames;
+extern volatile uint32_t laser_uart_errors;
 
 #endif

@@ -22,6 +22,9 @@
         "app_ui.h": "c",
         "app_encoder.h": "c",
         "robot_action.h": "c",
-        "dm_motor_drv.h": "c"
+        "dm_motor_drv.h": "c",
+        "mcu_protocol.h": "c",
+        "freertos.h": "c",
+        "app_mcu_protocol.h": "c"
     }
 }

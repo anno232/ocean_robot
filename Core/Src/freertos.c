@@ -38,6 +38,7 @@
 #include "bsp_encoder.h"
 #include "usbd_cdc_if.h"
 #include "pi_usb.h"
+#include "app_mcu_protocol.h"
 #include "robot_action.h"
 #include "ws2812.h"
 #include "filter.h"
@@ -62,6 +63,8 @@
 /* USER CODE BEGIN Variables */
 extern uint16_t adc_val[1];
 
+uint32_t stack_space;
+
 static uint32_t ws_color_tick = 0U;
 static uint8_t ws_color_index = 0U;
 
@@ -70,7 +73,7 @@ static uint8_t ws_color_index = 0U;
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
   .name = "defaultTask",
-  .stack_size = 128 * 4,
+  .stack_size = 2048 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for uiTask */
@@ -151,9 +154,10 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
     pi_usb_process();
-    lidar_process();
+    laser_process();
     robot_action_debug_process();
     robot_action_update();
+    app_mcu_protocol_update();
 
  
 		// LCD_ShowIntNum(10, 30, adc_val[0], 5, LIGHTGREEN, BLACK, 16);
@@ -187,6 +191,10 @@ void StartDefaultTask(void *argument)
       }
       ws_color_index = (uint8_t)((ws_color_index + 1U) % 3U);
     }
+
+
+    stack_space = osThreadGetStackSpace(defaultTaskHandle);
+
     osDelay(5);
   }
   /* USER CODE END StartDefaultTask */

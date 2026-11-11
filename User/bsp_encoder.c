@@ -5,7 +5,7 @@
 #define PI 3.14159265358979f
 
 FDCAN_TxHeaderTypeDef fdcan_tx_header_encoder;
-encoder_t encoder[3][2];
+encoder_t encoder[1][3];
 
 void fdcan_send_encoder(FDCAN_HandleTypeDef *hfdcan, uint16_t id, uint8_t *data, uint32_t len){
   if (len != 4U && len != 8U)

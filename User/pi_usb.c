@@ -1,39 +1,26 @@
 #include "pi_usb.h"
+#include "mcu_protocol.h"
+#include "app_mcu_protocol.h"
 #include "usbd_cdc_if.h"
 #include "dm_motor_ctrl.h"
 #include "app_laser.h"
 
-#define PI_FRAME_HEAD_1 0xA5U
-#define PI_FRAME_HEAD_2 0x5AU
 #define PI_RX_BUFFER_SIZE 512U
+#define PI_TX_QUEUE_CAPACITY 32U
 
 static uint8_t rx_ring[PI_RX_BUFFER_SIZE];
 static volatile uint16_t rx_write;
 static volatile uint16_t rx_read;
-static uint8_t frame[261];
+static uint8_t frame[MCU_PROTOCOL_MAX_FRAME_SIZE];
 static uint32_t last_valid_frame_tick;
 static uint8_t valid_frame_seen;
+static uint8_t tx_queue[PI_TX_QUEUE_CAPACITY][MCU_PROTOCOL_MAX_FRAME_SIZE];
+static uint16_t tx_queue_size[PI_TX_QUEUE_CAPACITY];
+static uint8_t tx_queue_head;
+static uint8_t tx_queue_tail;
+static uint8_t tx_queue_count;
 
 #define PI_USB_LINK_TIMEOUT_MS 1000U
-
-static uint16_t crc16_ccitt_false(const uint8_t *data, uint16_t length)
-{
-    uint16_t crc = 0xFFFFU;
-    uint16_t i;
-    uint8_t bit;
-
-    for (i = 0U; i < length; ++i)
-    {
-        crc ^= (uint16_t)data[i] << 8;
-        for (bit = 0U; bit < 8U; ++bit)
-        {
-            crc = (crc & 0x8000U) ?
-                (uint16_t)((crc << 1) ^ 0x1021U) :
-                (uint16_t)(crc << 1);
-        }
-    }
-    return crc;
-}
 
 static uint16_t ring_count(void)
 {
@@ -50,87 +37,75 @@ static void ring_drop(uint16_t count)
     rx_read = (uint16_t)((rx_read + count) & (PI_RX_BUFFER_SIZE - 1U));
 }
 
+//A5 5A | CMD | LEN | DATA | CRC_L | CRC_H
+uint8_t pi_usb_send_frame(uint8_t cmd, const uint8_t *data, uint8_t data_size)
+{
+    uint16_t frame_size;
+
+    if (tx_queue_count >= PI_TX_QUEUE_CAPACITY) {
+        return 0U;
+    }
+
+    frame_size = mcu_protocol_build_frame(
+        cmd, data, data_size, tx_queue[tx_queue_head], MCU_PROTOCOL_MAX_FRAME_SIZE);
+    if (frame_size == 0U) {
+        return 0U;
+    }
+
+    tx_queue_size[tx_queue_head] = frame_size;
+    tx_queue_head = (uint8_t)((tx_queue_head + 1U) % PI_TX_QUEUE_CAPACITY);
+    ++tx_queue_count;
+    return 1U;
+}
+
+static void tx_queue_process(void)
+{
+    if (tx_queue_count != 0U &&
+        CDC_Transmit_HS(tx_queue[tx_queue_tail], tx_queue_size[tx_queue_tail]) == USBD_OK) {
+        tx_queue_tail = (uint8_t)((tx_queue_tail + 1U) % PI_TX_QUEUE_CAPACITY);
+        --tx_queue_count;
+    }
+}
+
 static void send_ack(uint8_t request_cmd, uint8_t result)//A5 5A | CMD | LEN | DATA | CRC低字节 CRC高字节
 {
-    static uint8_t tx[8];
-    uint16_t crc;
+    uint8_t data[2];
 
-    tx[0] = PI_FRAME_HEAD_1;
-    tx[1] = PI_FRAME_HEAD_2;
-    tx[2] = PI_USB_CMD_ACK;
-    tx[3] = 2U;
-    tx[4] = request_cmd;
-    tx[5] = result;
-    crc = crc16_ccitt_false(&tx[2], 4U);
-    tx[6] = (uint8_t)crc;
-    tx[7] = (uint8_t)(crc >> 8);
-    (void)CDC_Transmit_HS(tx, sizeof(tx));
+    data[0] = request_cmd;
+    data[1] = result;
+    (void)pi_usb_send_frame(PI_USB_CMD_ACK, data, sizeof(data));
 }
 
 static void send_feedback(void)
 {
-    uint8_t tx[42];
-    uint16_t crc;
+    uint8_t data[36];
     uint16_t distance;
     int16_t torque;
     uint8_t i;
-    uint16_t offset = 4U;
-
-    tx[0] = PI_FRAME_HEAD_1;
-    tx[1] = PI_FRAME_HEAD_2;
-    tx[2] = PI_USB_CMD_GET_FEEDBACK;
-    tx[3] = 36U;
+    uint16_t offset = 0U;
 
     for (i = 0U; i < (uint8_t)num; ++i)
     {
         torque = (int16_t)(motor[i].para.tor * 100.0f);
-        tx[offset++] = (uint8_t)torque;
-        tx[offset++] = (uint8_t)((uint16_t)torque >> 8);
+        data[offset++] = (uint8_t)torque;
+        data[offset++] = (uint8_t)((uint16_t)torque >> 8);
     }
 
-    distance = lidar_get_distance(0U);
-    tx[offset++] = (uint8_t)distance;
-    tx[offset++] = (uint8_t)(distance >> 8);
+    distance = laser_get_distance(0U);
+    data[offset++] = (uint8_t)distance;
+    data[offset++] = (uint8_t)(distance >> 8);
 
-    crc = crc16_ccitt_false(&tx[2], 38U);
-    tx[40] = (uint8_t)crc;
-    tx[41] = (uint8_t)(crc >> 8);
-    (void)CDC_Transmit_HS(tx, sizeof(tx));
+    (void)pi_usb_send_frame(PI_USB_CMD_GET_FEEDBACK, data, sizeof(data));
 }
 
 static void execute_command(uint8_t cmd, uint8_t length, const uint8_t *data)//00 成功 01 cmd不支持 02 len或data错误 
 {
-    uint8_t i;
-
-    if (length != 0U)
-    {
-        send_ack(cmd, PI_USB_RESULT_BAD_DATA);
-        return;
-    }
-
-    if (cmd == PI_USB_CMD_SET_VEL_1)
-    {
-        for (i = 0U; i < (uint8_t)num; ++i)
-        {
-            motor[i].ctrl.vel_set = 1.0f;
-        }
-        send_ack(cmd, PI_USB_RESULT_OK);
-    }
-    else if (cmd == PI_USB_CMD_SET_VEL_0)
-    {
-        for (i = 0U; i < (uint8_t)num; ++i)
-        {
-            motor[i].ctrl.vel_set = 0.0f;
-        }
-        send_ack(cmd, PI_USB_RESULT_OK);
-    }
-    else if (cmd == PI_USB_CMD_GET_FEEDBACK)
-    {
-        send_feedback();
-    }
-    else
-    {
+    if (cmd != PI_USB_CMD_GET_FEEDBACK) {
         send_ack(cmd, PI_USB_RESULT_UNSUPPORTED);
+    } else if (length != 0U) {
+        send_ack(cmd, PI_USB_RESULT_BAD_DATA);
+    } else {
+        send_feedback();
     }
     (void)data;
 }
@@ -141,6 +116,9 @@ void pi_usb_init(void)
     rx_read = 0U;//缓冲区
     last_valid_frame_tick = 0U;
     valid_frame_seen = 0U;//检测连接
+    tx_queue_head = 0U;
+    tx_queue_tail = 0U;
+    tx_queue_count = 0U;
 }
 
 uint8_t pi_usb_link_alive(void)
@@ -174,8 +152,6 @@ void pi_usb_process(void)
 {
     uint16_t count;
     uint16_t total;
-    uint16_t crc;
-    uint16_t received_crc;
     uint8_t length;
     uint16_t i;
 
@@ -184,37 +160,41 @@ void pi_usb_process(void)
         count = ring_count();
         if (count < 2U)
         {
-            return;
+            break;
         }
-        if (ring_peek(0U) != PI_FRAME_HEAD_1 || ring_peek(1U) != PI_FRAME_HEAD_2)
+        if (ring_peek(0U) != MCU_PROTOCOL_FRAME_HEAD_1 ||
+            ring_peek(1U) != MCU_PROTOCOL_FRAME_HEAD_2)
         {
             ring_drop(1U);
             continue;
         }
         if (count < 4U)
         {
-            return;
+            break;
         }
         length = ring_peek(3U); //获取数据长度
         total = (uint16_t)length + 6U; //总长度 = 帧头2字节 + 命令1字节 + 长度1字节 + 数据长度 + CRC2字节
         if (count < total)
         {
-            return;
+            break;
         }
         for (i = 0U; i < total; ++i)
         {
             frame[i] = ring_peek(i);
         }
-        crc = crc16_ccitt_false(&frame[2], (uint16_t)length + 2U);
-        received_crc = (uint16_t)frame[total - 2U] |
-                       ((uint16_t)frame[total - 1U] << 8);
         ring_drop(total);
-        if (crc != received_crc)
+        if (mcu_protocol_validate_frame(frame, total) == 0U)
         {
             continue;//下一轮
         }
         last_valid_frame_tick = HAL_GetTick();
         valid_frame_seen = 1U;
-        execute_command(frame[2], length, &frame[4]);
+        if (frame[2] >= 0x20U && frame[2] <= 0x71U) {
+            app_mcu_protocol_process_request(frame[2], &frame[4], length);
+        } else {
+            execute_command(frame[2], length, &frame[4]);
+        }
     }
+
+    tx_queue_process();
 }
