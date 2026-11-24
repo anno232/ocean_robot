@@ -3,6 +3,10 @@
 
 #include "main.h"
 
+#define GRIPPER_CMD_CLOSE 1
+#define GRIPPER_CMD_OPEN  2
+#define GRIPPER_CMD_STOP  3
+
 /* 单个位置轴；具体单位按机构约定：升降/水平为长度，腕轴为 rad。 */
 typedef enum {
     AXIS_LINEAR = 0,
@@ -16,18 +20,18 @@ typedef enum {
 } axis_motor_type_t;
 
 typedef enum {
-    AXIS_FEEDBACK_UNSET = 0,
-    AXIS_FEEDBACK_MOTOR,
-    AXIS_FEEDBACK_ENCODER,
-    AXIS_FEEDBACK_LASER
-} axis_feedback_source_t;
+    FEEDBACK_UNSET = 0,
+    FEEDBACK_MOTOR,
+    FEEDBACK_ENCODER,
+    FEEDBACK_LASER
+}feedback_source_t;
 
 typedef struct {
     uint8_t axis_id;          // 1026 协议轴编号，0 表示尚未配置
     axis_kind_t kind;
     axis_motor_type_t motor_type;
     uint8_t motor_index;      // DM: MotorN；DJI: motor_dji 的 group * 8 + index
-    axis_feedback_source_t feedback_source;
+    feedback_source_t feedback_source;
     uint8_t feedback_index;   // 激光通道号或 encoder[0][index] 下标
     int8_t positive_direction;// +1/-1；0 表示尚未确认   
     float zero_offset;        // 传感器读数到轴坐标的零点偏移，单位 mm 或 rad
@@ -74,11 +78,15 @@ typedef enum {
 typedef struct {
     uint8_t left_motor_index;   // 左夹爪 motor[] 下标
     uint8_t right_motor_index;  // 右夹爪 motor[] 下标
+    feedback_source_t feedback_source;//夹爪below激光
+    uint8_t feedback_index;
     gripper_state_t state;
     uint8_t grip_complete;   //已夹紧         
     uint8_t release_complete;   //已释放
     uint8_t detector_timing;
     uint32_t detector_since_tick;
+    uint64_t action_host_session_id;
+    uint64_t action_command_id;
 } gripper_t;
 
 /* 一整组机构：G001、G002、G003 均使用此类型。 */
@@ -96,7 +104,7 @@ extern station_t station_g001;
 extern station_t station_g002;
 extern station_t station_g003;
 
-/* Keil Watch 中修改：1=G001 夹紧，2=G001 释放，3=停止。处理后自动清零。 */
+/* Keil Watch：1=G003 夹紧，2=G003 释放，3=停止。处理后自动清零。 */
 extern volatile uint8_t gripper_debug_command;
 /* Keil Watch 中写入目标高度(mm)；处理后自动恢复为 -1，当前用于 G003。 */
 extern volatile float lift_debug_target_mm;
@@ -105,12 +113,17 @@ extern volatile float horizontal_debug_target_mm;
 uint8_t set_lift_target(station_t *station, float target_mm);
 uint8_t set_horizontal_target(station_t *station, float target_mm);
 uint8_t set_wrist_target(station_t *station, float target_rad);
-void robot_action_update(void);
+uint8_t robot_action_axis_target_validate(uint8_t axis_id, int32_t target_um);
+uint8_t robot_action_axis_target_start(uint8_t axis_id, int32_t target_um);
+uint8_t robot_action_axis_target_poll(uint8_t axis_id);
+void robot_action_axis_target_stop(uint8_t axis_id);
+uint8_t robot_action_axis_home_validate(uint8_t axis_id);
+uint8_t robot_action_axis_home_start(uint8_t axis_id);
+uint8_t robot_action_axis_home_poll(uint8_t axis_id);
+void all_data_update(void);
+void robot_target_update(void);
 
-/* 仅发起动作；完成判定和停止需要由后续反馈处理实现。 */
-void gripper_close(gripper_t *gripper);
-void gripper_open(gripper_t *gripper);
-void gripper_stop(gripper_t *gripper);
+void gripper_control(gripper_t *gripper, uint8_t command);
 void robot_action_debug_process(void);
 /* 升降绝对目标设置，单位 mm；返回 1=目标已接受，0=无效/越界。 */
 /* 周期调用；需要两侧有效反馈连续达到力矩阈值后才确认夹紧。 */

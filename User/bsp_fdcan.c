@@ -309,13 +309,14 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
                 motor_update_dji(&motor_dji[1][index], data);
                 circle_cc_dji(&motor_dji[1][index]);
             }
-            else if (header.Identifier == encoder[0][0].id)
-            {
-                if (header.DataLength >= FDCAN_DLC_BYTES_7)
-                {
-                    encoder_update(&encoder[0][0], data);
-                }
-            }
+           for (uint8_t i = 0; i < ENCODER_COUNT; i++) {
+   				 if (header.Identifier == encoder[0][i].id) {
+        			if (header.DataLength >= FDCAN_DLC_BYTES_7) {
+            				encoder_update(&encoder[0][i], data);
+        				}
+        			break;
+    }
+}
         }
     }
 

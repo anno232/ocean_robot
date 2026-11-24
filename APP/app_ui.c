@@ -162,7 +162,7 @@ static void ui_draw_page(void){
                     uint8_t label[] = "Laser0:";
                     label[5] = '0' + i;
                     
-                    LCD_ShowString(10, 50 + i * 25, label, WHITE, BLACK, 16, 0);
+                    LCD_ShowString(10, 30 + i * 20, label, WHITE, BLACK, 16, 0);
 
                 }
                 break;
@@ -206,7 +206,7 @@ static void ui_draw_data(void)
     case UI_LASER:
         for (uint8_t i = 0; i < LASER_COUNT; i++)
         {
-            uint16_t y = 50U + i * 25U;
+            uint16_t y = 30U + i * 20U;
 
             if (laser_is_online(i))
             {
@@ -225,7 +225,7 @@ static void ui_draw_data(void)
         for (uint8_t i = 0; i < ENCODER_COUNT; i++)
         {
             uint16_t y = 50U + i * 25U;
-                LCD_ShowIntNum(100, y, (uint16_t)encoder[0][0].ecd_abs, 4 , YELLOW, BLACK, 16);
+                LCD_ShowIntNum(100, y, (uint16_t)encoder[0][i].ecd_abs, 4 , YELLOW, BLACK, 16);
         }
         break;
 

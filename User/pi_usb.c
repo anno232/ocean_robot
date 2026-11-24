@@ -192,9 +192,10 @@ void pi_usb_process(void)
         if (frame[2] >= 0x20U && frame[2] <= 0x71U) {
             app_mcu_protocol_process_request(frame[2], &frame[4], length);
         } else {
-            execute_command(frame[2], length, &frame[4]);
+            execute_command(frame[2], length, &frame[4]);//旧版cmd
         }
     }
 
+    app_mcu_protocol_telemetry_update();
     tx_queue_process();
 }

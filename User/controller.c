@@ -14,8 +14,10 @@ extern motor_dji_t motor_dji[3][8];
 
 // 遥控器摇杆死区阈值，防止摇杆不归中误触 (具体值根据遥控器修正)
 #define RC_DEADZONE      100
-#define RC_TO_VEL(ch)    ((float)(ch) * 3.0f / 660.0f)   //这里可调最大速度大小
-#define DJI_MOTOR_MAX_SPEED 1500.0f 
+#define DM_MOTOR_MAX_SPEED 8.0f
+#define RC_TO_VEL(ch)    ((float)(ch) * DM_MOTOR_MAX_SPEED / 660.0f)
+
+#define DJI_MOTOR_MAX_SPEED 3000.0f
 
 float rc_channel_to_velocity(int16_t ch)
 {
@@ -25,10 +27,10 @@ float rc_channel_to_velocity(int16_t ch)
     }
 
     float vel = RC_TO_VEL(ch);
-    if (vel > 3.0f) {
-        vel = 3.0f;
-    } else if (vel < -3.0f) {
-        vel = -3.0f;
+    if (vel > DM_MOTOR_MAX_SPEED) {
+        vel = DM_MOTOR_MAX_SPEED;
+    } else if (vel < -DM_MOTOR_MAX_SPEED) {
+        vel = -DM_MOTOR_MAX_SPEED;
     }
     return vel;
 }
@@ -38,7 +40,7 @@ float rc_channel_to_velocity(int16_t ch)
 /**
  * @brief 将遥控器通道值映射为 DJI 电机速度
  * @param ch 遥控器通道值 (-660 ~ 660)
- * @return 映射后的电机速度 (-1500 ~ 1500)
+ * @return 映射后的电机速度 (-DJI_MOTOR_MAX_SPEED ~ DJI_MOTOR_MAX_SPEED)
  */ 
 int16_t rc_to_dji_speed(int16_t ch)
 {
@@ -74,12 +76,6 @@ void speed_control(void)
         motor_dji[1][1].target = 0;
         motor_dji[1][2].target = 0;
 
-
-
-  
-
-
-
     // 2. 读取开关状态并计算当前模式 (1-9)
     // 左开关 sw1: 1(上), 3(中), 2(下)
     // 右开关 sw2: 1(上), 3(中), 2(下)
@@ -105,28 +101,15 @@ void speed_control(void)
     int16_t vel_ch2_dji = rc_to_dji_speed(rc_ctrl.ch2); // 左摇杆左右
     int16_t vel_ch1_dji = rc_to_dji_speed(rc_ctrl.ch1); // 右摇杆上下
     int16_t vel_ch0_dji = rc_to_dji_speed(rc_ctrl.ch0); // 右摇杆左右
-    // 4. 根据 9 种模式分配电机 (依据遥控器映射说明)
+   // 4. 根据 9 种模式分配电机 (依据遥控器映射说明)
     switch (current_mode) {
-        case 1: // sw1 == 1 && sw2 == 1: six-wheel drive
-        {
-            float wheel_vel = (float)rc_ctrl.ch3 / 660.0f;
-            if (rc_ctrl.ch3 > -RC_DEADZONE && rc_ctrl.ch3 < RC_DEADZONE) {
-                wheel_vel = 0.0f;
-            }
-            if (wheel_vel > 1.0f) {
-                wheel_vel = 1.0f;
-            } else if (wheel_vel < -1.0f) {
-                wheel_vel = -1.0f;
-            }
-
-            motor[Motor1].ctrl.vel_set  =  wheel_vel; // G003 right
-            motor[Motor4].ctrl.vel_set  = -wheel_vel; // G003 left
-            motor[Motor6].ctrl.vel_set  =  wheel_vel; // G002 right
-            motor[Motor9].ctrl.vel_set  = -wheel_vel; // G002 left
-            motor[Motor11].ctrl.vel_set =  wheel_vel; // G001 right
-            motor[Motor14].ctrl.vel_set = -wheel_vel; // G001 left
+        case 1: // 模式1：左开关上(1) + 右开关上(1) -> 电机调试
+            motor[Motor1].ctrl.vel_set  = vel_ch3; // 左摇杆上下 -> Motor 1
+            motor[Motor4].ctrl.vel_set  = -vel_ch1; // 右摇杆上下 -> Motor 4
+            motor[Motor2].ctrl.vel_set  = vel_ch2; // 左摇杆左右 -> Motor 2
+            motor[Motor5].ctrl.vel_set  = -vel_ch0; // 右摇杆左右 -> Motor 5
             break;
-        }
+
         case 2: // 模式2：左开关上(1) + 右开关中(3) -> 电机调试
             motor[Motor6].ctrl.vel_set  = vel_ch3; // 左上下 -> Motor 6
             motor[Motor9].ctrl.vel_set  = -vel_ch1; // 右上下 -> Motor 9

@@ -63,10 +63,17 @@
 /* USER CODE BEGIN Variables */
 extern uint16_t adc_val[1];
 
+// Keil Watch 修改：0 遥控模式，1 自动模式
+volatile ctrl_mode_e control_mode = CTRL_MODE_MANUAL;
+
 uint32_t stack_space;
 
 static uint32_t ws_color_tick = 0U;
 static uint8_t ws_color_index = 0U;
+
+uint8_t test_encoder = 0;
+uint8_t initial_id = 0;
+uint8_t id = 0x02;
 
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
@@ -153,13 +160,31 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    pi_usb_process();
-    laser_process();
-    robot_action_debug_process();
-    robot_action_update();
-    app_mcu_protocol_update();
+  pi_usb_process();
+  laser_process();
+  all_data_update();  // 两种模式都更新实际反馈
 
- 
+  if (control_mode == CTRL_MODE_MANUAL) {
+      speed_control();  // 用现有遥控器映射设置电机速度
+  } else {
+      robot_action_debug_process();
+      robot_target_update();
+      app_mcu_protocol_update();
+  }
+    
+    if(test_encoder == 1){
+      encoder_set_zero(&hfdcan2, &encoder[0][0]);
+      test_encoder = 0;
+    }
+     if(test_encoder == 2){
+      encoder_set_zero(&hfdcan2, &encoder[0][1]);
+      test_encoder = 0;
+    }
+    if(test_encoder == 3){
+      encoder_set_zero(&hfdcan2, &encoder[0][2]);
+      test_encoder = 0;
+    }
+
 		// LCD_ShowIntNum(10, 30, adc_val[0], 5, LIGHTGREEN, BLACK, 16);
 
     // LCD_ShowString(5, 40, (uint8_t *)"M5 Torque:", WHITE, BLACK, 16, 0);

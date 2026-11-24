@@ -5,30 +5,40 @@
 #include "robot_action.h"
 #include <string.h>
 
-#define MCU_TEST_BOOT_ID 0x99ULL
-#define MCU_ACTION_RECEIPT_SIZE 43U
-#define MCU_REQUEST_RESULT_SIZE 36U
-#define MCU_TELEMETRY_HEADER_SIZE 25U
-#define MCU_DESCRIPTOR_CHUNK_MAX 217U
-#define MCU_REASON_OK 0U
-#define MCU_REASON_UNSUPPORTED 1U
-#define MCU_REASON_BAD_REQUEST 2U
-#define MCU_REASON_BOOT_MISMATCH 11U
-#define MCU_REASON_NOT_FOUND 14U
-#define MCU_REASON_PERIOD_INVALID 16U
-#define MCU_REASON_BUSY 3U
-#define MCU_REASON_GRIP_TIMEOUT 9U
-#define MCU_REASON_RESULT_EXPIRED 12U
-#define MCU_REASON_DUPLICATE_MISMATCH 13U
-#define MCU_ACTION_RECORD_CAPACITY 65U
-#define MCU_ACTION_MIN_RETAIN_MS 600000U
-#define MCU_ACTION_TIMEOUT_MS 5000U
+#define MCU_TEST_BOOT_ID 0x99ULL                 // 当前联调使用的固定启动编号
+#define MCU_ACTION_RECEIPT_SIZE 43U               // 动作回执 DATA 长度
+#define MCU_REQUEST_RESULT_SIZE 36U               // 普通请求结果 DATA 长度
+#define MCU_TELEMETRY_HEADER_SIZE 25U             // 遥测帧公共头长度
+#define MCU_AXIS_COUNT 8                          // 快照中的关节轴数量
+#define MCU_AXIS_RECORD_OFFSET 26                 // 第一条轴记录在 DATA 中的起始偏移
+#define MCU_AXIS_RECORD_SIZE 28                   // 每条轴记录的字节数
+#define MCU_GRIPPER_COUNT 3                       // 快照中的夹爪组数量
+#define MCU_GRIPPER_RECORD_SIZE 28                // 每条夹爪记录的字节数
+#define MCU_DESCRIPTOR_CHUNK_MAX 217U             // 设备说明每帧最多携带的 JSON 字节数
+#define MCU_TELEMETRY_MIN_PERIOD_US 100000U       // 周期遥测最短间隔，100 毫秒
+#define MCU_TELEMETRY_MAX_PERIOD_US 60000000U    // 周期遥测最长间隔，60 秒
+#define MCU_REASON_OK 0U                          // 请求或动作成功
+#define MCU_REASON_UNSUPPORTED 1U                 // 命令或动作阶段不支持
+#define MCU_REASON_BAD_REQUEST 2U                // 请求长度、字段或编号错误
+#define MCU_REASON_BUSY 3U                        // 另一个动作正在执行
+#define MCU_REASON_BOOT_MISMATCH 11U              // 请求中的启动编号不匹配
+#define MCU_REASON_RESULT_EXPIRED 12U             // 动作编号已过期或记录不可用
+#define MCU_REASON_DUPLICATE_MISMATCH 13U         // 重复动作编号对应的参数不一致
+#define MCU_REASON_NOT_FOUND 14U                  // 未找到查询目标
+#define MCU_REASON_PERIOD_INVALID 16U             // 遥测周期超出允许范围
+#define MCU_REASON_GRIP_TIMEOUT 9U                // 夹紧检测等待超时
+#define MCU_ACTION_RECORD_CAPACITY 65U            // 可保存的动作记录数量
+#define MCU_ACTION_MIN_RETAIN_MS 600000U          // 最终动作记录至少保留 10 分钟
+#define MCU_ACTION_TIMEOUT_MS 10000U               // 夹紧动作等待完成的最长时间
+#define MCU_AXIS_ACTION_TIMEOUT_MS 30000U         // 轴目标动作等待到位的最长时间
+#define MCU_HOME_ACTION_TIMEOUT_MS 5000U          // 回零动作等待编码器确认的最长时间
 
 typedef struct {
     uint8_t valid;
     uint8_t action_cmd;
     uint8_t station_id;
     uint8_t phase_code;
+    uint8_t axis_id;
     uint8_t state;
     uint8_t execution_started;
     uint8_t active;
@@ -38,12 +48,16 @@ typedef struct {
     uint32_t terminal_tick;
     uint64_t host_session_id;
     uint64_t command_id;
+    int32_t target_position_um;
     uint64_t event_time_ns;
 } mcu_action_record_t;
 
 static uint64_t snapshot_sequence;
 static uint32_t last_heartbeat_tick;
 static uint8_t heartbeat_seen;
+static uint32_t telemetry_period_us;
+static uint32_t telemetry_last_tick;
+static uint64_t telemetry_host_session_id;
 static mcu_action_record_t action_records[MCU_ACTION_RECORD_CAPACITY];
 static int16_t active_action_index = -1;
 static uint8_t next_action_record;
@@ -65,11 +79,16 @@ static const char device_description_part2[] =
     "{\"axis_id\":8,\"joint_name\":\"slide003wrist_joint\",\"motor_id\":null,\"kind\":\"angular\",\"positive_direction\":null,\"zero_reference\":null,\"minimum\":null,\"maximum\":null,\"position_tolerance\":null,\"maximum_speed\":null,\"position_source\":null,\"homing_supported\":null}],"
     "\"grip_detector\":{\"source\":\"G003 dual DM motor torque feedback\",\"sample_period_us\":5000,\"confirmation_time_us\":100000,\"valid_meaning\":\"both motor torques remain at least 1.0 Nm for 100 ms\"},"
     "\"scan_wrist_angles_rad\":[{\"station_id\":1,\"angle\":null},{\"station_id\":2,\"angle\":null},{\"station_id\":3,\"angle\":null}],"
-    "\"lasers\":[{\"channel_id\":1,\"channel\":\"front_down\",\"mount_frame\":null,\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
-    "{\"channel_id\":2,\"channel\":\"front_horizontal\",\"mount_frame\":null,\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
-    "{\"channel_id\":3,\"channel\":\"rear_down\",\"mount_frame\":null,\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
-    "{\"channel_id\":4,\"channel\":\"rear_horizontal\",\"mount_frame\":null,\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null}],"
-    "\"telemetry\":{\"minimum_period_us\":null,\"maximum_period_us\":null,\"default_period_us\":0,\"maximum_sample_skew_ns\":null,\"request_timeout_ms\":null,\"partial_timeout_ms\":null,\"heartbeat_period_us\":null},"
+    "\"lasers\":[{\"channel_id\":1,\"channel\":\"G001_down\",\"mount_frame\":\"G001\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":2,\"channel\":\"G003_lift\",\"mount_frame\":\"G003\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":3,\"channel\":\"G003_front\",\"mount_frame\":\"G003\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":4,\"channel\":\"G003_horizontal\",\"mount_frame\":\"G003\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":5,\"channel\":\"G003_down\",\"mount_frame\":\"G003\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":6,\"channel\":\"G002_horizontal\",\"mount_frame\":\"G002\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":7,\"channel\":\"G002_lift\",\"mount_frame\":\"G002\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":8,\"channel\":\"G001_lift\",\"mount_frame\":\"G001\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null},"
+    "{\"channel_id\":9,\"channel\":\"G001_rear\",\"mount_frame\":\"G001\",\"origin_m\":null,\"direction\":null,\"minimum_range_m\":null,\"maximum_range_m\":null,\"calibration_id\":null}],"
+    "\"telemetry\":{\"minimum_period_us\":100000,\"maximum_period_us\":60000000,\"default_period_us\":0,\"maximum_sample_skew_ns\":null,\"request_timeout_ms\":null,\"partial_timeout_ms\":null,\"heartbeat_period_us\":null},"
     "\"disconnect_policy\":null,\"motion_profile\":null,\"position_derivation\":[],\"result_retention\":{\"minimum_terminal_records\":64,\"minimum_retention_s\":600},\"active_action\":null}";
 
 static uint64_t protocol_time_ns(void)
@@ -254,38 +273,69 @@ static void fill_telemetry_header(uint8_t *data, uint64_t sequence, uint64_t sam
 
 static uint8_t send_snapshot(const mcu_protocol_request_header_t *request)
 {
-    uint8_t data[250];
+    uint8_t data[MCU_AXIS_RECORD_OFFSET + MCU_AXIS_COUNT * MCU_AXIS_RECORD_SIZE];
+    const axis_t *axes[] = {
+        &station_g001.lift, &station_g002.horizontal, &station_g002.lift,
+        &station_g003.horizontal, &station_g003.lift,
+        &station_g001.wrist, &station_g002.wrist, &station_g003.wrist
+    };
+    const gripper_t *grippers[] = {
+        &station_g001.gripper, &station_g002.gripper, &station_g003.gripper
+    };
     uint64_t sequence = ++snapshot_sequence;
     uint64_t sample_time_ns = protocol_time_ns();
-    uint8_t first_axis;
-    uint8_t count;
     uint8_t i;
     uint16_t offset;
     uint8_t frame_count = 0U;
     uint8_t footer[49] = {0U};
 
-    for (first_axis = 1U; first_axis <= 8U; first_axis = (uint8_t)(first_axis + count)) {
-        count = (uint8_t)((9U - first_axis > 8U) ? 8U : 9U - first_axis);
-        (void)memset(data, 0, sizeof(data));
-        fill_telemetry_header(data, sequence, sample_time_ns);
-        data[25] = count;
-        offset = 26U;
-        for (i = 0U; i < count; ++i) {
-            data[offset] = (uint8_t)(first_axis + i);
-            offset = (uint16_t)(offset + 28U);
+    (void)memset(data, 0, sizeof(data));
+    fill_telemetry_header(data, sequence, sample_time_ns);
+    data[MCU_TELEMETRY_HEADER_SIZE] = MCU_AXIS_COUNT;
+    for (i = 0; i < MCU_AXIS_COUNT; i++) {
+        const axis_t *axis = axes[i];
+        float scale = (axis->kind == AXIS_ANGULAR) ? 1000000.0f : 1000.0f;
+
+        /* 每条轴记录：编号、状态、位置、速度、编码器、采样时间、错误码。 */
+        offset = MCU_AXIS_RECORD_OFFSET + i * MCU_AXIS_RECORD_SIZE;
+        data[offset] = i + 1;
+        data[offset + 1] = (axis->position_valid ? 1U : 0U) |
+                           (axis->homed ? 2U : 0U) |
+                           (axis->enabled ? 4U : 0U) |
+                           (axis->negative_limit ? 8U : 0U) |
+                           (axis->positive_limit ? 16U : 0U) |
+                           (axis->velocity_valid ? 32U : 0U) |
+                           (axis->encoder_valid ? 64U : 0U);
+        if (axis->position_valid) {
+            mcu_protocol_write_u32_le(&data[offset + 2], (uint32_t)(int32_t)(axis->position * scale));
+            mcu_protocol_write_u64_le(&data[offset + 18], axis->acquired_ns);
         }
-        if (pi_usb_send_frame(0x60U, data, (uint8_t)(26U + 28U * count)) == 0U) {
-            return 0U;
+        if (axis->velocity_valid) {
+            mcu_protocol_write_u32_le(&data[offset + 6], (uint32_t)(int32_t)(axis->velocity * scale));
         }
-        ++frame_count;
+        if (axis->encoder_valid) {
+            mcu_protocol_write_u64_le(&data[offset + 10], (uint64_t)axis->encoder_count);
+        }
+        mcu_protocol_write_u16_le(&data[offset + 26], axis->error_code);
     }
+    if (pi_usb_send_frame(0x60, data, sizeof(data)) == 0) return 0;
+    ++frame_count;
 
     (void)memset(data, 0, 110U);
     fill_telemetry_header(data, sequence, sample_time_ns);
-    data[25] = 3U;
-    for (i = 0U; i < 3U; ++i) {
-        data[26U + 28U * i] = (uint8_t)(i + 1U);
-        data[29U + 28U * i] = 2U;
+    data[MCU_TELEMETRY_HEADER_SIZE] = MCU_GRIPPER_COUNT;
+    for (i = 0; i < MCU_GRIPPER_COUNT; i++) {
+        const gripper_t *gripper = grippers[i];
+        offset = MCU_AXIS_RECORD_OFFSET + i * MCU_GRIPPER_RECORD_SIZE;
+
+        data[offset] = i + 1;
+        data[offset + 1] = (gripper->grip_complete ? 2 : 0) |
+                           (gripper->release_complete ? 4 : 0);
+        data[offset + 2] = (uint8_t)gripper->state;
+        data[offset + 3] = (gripper->state == GRIPPER_CLOSING) ? 1 : 2;
+        mcu_protocol_write_u64_le(&data[offset + 4], gripper->action_host_session_id);
+        mcu_protocol_write_u64_le(&data[offset + 12], gripper->action_command_id);
+        /* 未记录力矩采样时间，acquired_ns 暂填 0。 */
     }
     if (pi_usb_send_frame(0x61U, data, 110U) == 0U) return 0U;
     ++frame_count;
@@ -384,6 +434,10 @@ static void process_action_request(
     int16_t record_index;
     int16_t slot;
     uint16_t reason = MCU_REASON_UNSUPPORTED;
+    int32_t target_position_um = 0;
+    uint8_t target_axis_id = 0U;
+    uint8_t is_axis_target = 0U;
+    uint8_t target_status;
 
     if (request->host_session_id == 0U || request->command_id == 0U) {
         send_request_result(cmd, request, MCU_REASON_BAD_REQUEST, 0U);
@@ -392,6 +446,18 @@ static void process_action_request(
     if (expected == 0U || expected != data_size ||
         valid_action_parameters(cmd, data, data_size) == 0U) {
         reason = MCU_REASON_BAD_REQUEST;
+    } else if (cmd == 0x34U) {
+        target_status = robot_action_axis_home_validate(data[29]);
+        if (target_status == 1U) reason = MCU_REASON_UNSUPPORTED;
+        else if (target_status == 2U) reason = 7U;
+    } else if (cmd == 0x35U) {
+        is_axis_target = 1U;
+        target_axis_id = data[29];
+        target_position_um = (int32_t)mcu_protocol_read_u32_le(&data[30]);
+        target_status = robot_action_axis_target_validate(target_axis_id, target_position_um);
+        if (target_status == 1U) reason = MCU_REASON_UNSUPPORTED;
+        else if (target_status == 2U) reason = 7U;
+        else if (target_status == 3U) reason = 6U;
     } else if (cmd == 0x33U) {
         reason = MCU_REASON_NOT_FOUND;
     }
@@ -402,7 +468,11 @@ static void process_action_request(
     record_index = find_action_record(request->host_session_id, request->command_id);
     if (record_index >= 0) {
         const mcu_action_record_t *old = &action_records[record_index];
-        if (old->action_cmd != cmd || old->station_id != data[29] || old->phase_code != phase) {
+        if (old->action_cmd != cmd || old->phase_code != phase ||
+            (is_axis_target != 0U && (old->axis_id != target_axis_id ||
+             old->target_position_um != target_position_um)) ||
+            (cmd == 0x34U && old->axis_id != data[29]) ||
+            (is_axis_target == 0U && cmd != 0x34U && old->station_id != data[29])) {
             send_action_state_failure(cmd, phase, request, MCU_REASON_DUPLICATE_MISMATCH, 0U);
         } else {
             send_action_record(old, request->request_id);
@@ -410,7 +480,10 @@ static void process_action_request(
         return;
     }
 
-    if (cmd != 0x30U || phase != 6U || data[29] != 3U) {
+    if (!((cmd == 0x30U && (phase == 1U || phase == 6U) && data[29] == 3U) ||
+          (cmd == 0x34U && data[29] == station_g003.wrist.axis_id) ||
+          (cmd == 0x35U && (data[29] == station_g003.lift.axis_id ||
+                           data[29] == station_g003.horizontal.axis_id)))) {
         send_action_failure(cmd, phase, request, MCU_REASON_UNSUPPORTED);
         return;
     }
@@ -436,8 +509,10 @@ static void process_action_request(
     action_records[slot].valid = 1U;
     action_records[slot].action_cmd = cmd;
     action_records[slot].active = 1U;
-    action_records[slot].station_id = data[29];
+    action_records[slot].station_id = (is_axis_target != 0U || cmd == 0x34U) ? 3U : data[29];
     action_records[slot].phase_code = phase;
+    action_records[slot].axis_id = (cmd == 0x34U) ? data[29] : target_axis_id;
+    action_records[slot].target_position_um = target_position_um;
     action_records[slot].state = 1U;
     action_records[slot].request_id = request->request_id;
     action_records[slot].host_session_id = request->host_session_id;
@@ -480,10 +555,51 @@ void app_mcu_protocol_update(void)
     mcu_action_record_t *record;
     uint32_t elapsed;
     uint8_t action_status;
+    uint8_t target_status;
 
     if (active_action_index < 0) return;
     record = &action_records[active_action_index];
     if (record->execution_started == 0U) {
+        if (record->action_cmd == 0x34U) {
+            target_status = robot_action_axis_home_start(record->axis_id);
+            if (target_status != 0U) {
+                record->state = 4U;
+                record->reason_code = 7U;
+                record->active = 0U;
+                record->terminal_tick = HAL_GetTick();
+                record->event_time_ns = protocol_time_ns();
+                active_action_index = -1;
+                send_action_record(record, 0U);
+                return;
+            }
+            record->execution_started = 1U;
+            record->state = 2U;
+            record->started_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            send_action_record(record, 0U);
+            return;
+        }
+        if (record->axis_id != 0U) {
+            uint8_t target_status = robot_action_axis_target_start(
+                record->axis_id, record->target_position_um);
+            if (target_status != 0U) {
+                record->state = 4U;
+                record->reason_code = (target_status == 2U) ? 7U :
+                    (target_status == 3U) ? 6U : MCU_REASON_UNSUPPORTED;
+                record->active = 0U;
+                record->terminal_tick = HAL_GetTick();
+                record->event_time_ns = protocol_time_ns();
+                active_action_index = -1;
+                send_action_record(record, 0U);
+                return;
+            }
+            record->execution_started = 1U;
+            record->state = 2U;
+            record->started_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            send_action_record(record, 0U);
+            return;
+        }
         if (robot_action_gripper_start(record->station_id, record->phase_code) == 0U) {
             record->state = 4U;
             record->reason_code = MCU_REASON_UNSUPPORTED;
@@ -494,6 +610,8 @@ void app_mcu_protocol_update(void)
             send_action_record(record, 0U);
             return;
         }
+        station_g003.gripper.action_host_session_id = record->host_session_id;
+        station_g003.gripper.action_command_id = record->command_id;
         record->execution_started = 1U;
         record->state = 2U;
         record->started_tick = HAL_GetTick();
@@ -503,6 +621,49 @@ void app_mcu_protocol_update(void)
     }
 
     elapsed = (uint32_t)(HAL_GetTick() - record->started_tick);
+    if (record->action_cmd == 0x34U) {
+        action_status = robot_action_axis_home_poll(record->axis_id);
+        if (action_status == 1U) {
+            record->state = 3U;
+            record->reason_code = MCU_REASON_OK;
+            record->active = 0U;
+            record->terminal_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            active_action_index = -1;
+            send_action_record(record, 0U);
+        } else if (elapsed >= MCU_HOME_ACTION_TIMEOUT_MS) {
+            record->state = 4U;
+            record->reason_code = 7U;
+            record->active = 0U;
+            record->terminal_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            active_action_index = -1;
+            send_action_record(record, 0U);
+        }
+        return;
+    }
+    if (record->axis_id != 0U) {
+        action_status = robot_action_axis_target_poll(record->axis_id);
+        if (action_status == 1U) {
+            record->state = 3U;
+            record->reason_code = MCU_REASON_OK;
+            record->active = 0U;
+            record->terminal_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            active_action_index = -1;
+            send_action_record(record, 0U);
+        } else if (action_status == 2U || elapsed >= MCU_AXIS_ACTION_TIMEOUT_MS) {
+            robot_action_axis_target_stop(record->axis_id);
+            record->state = 4U;
+            record->reason_code = 7U;
+            record->active = 0U;
+            record->terminal_tick = HAL_GetTick();
+            record->event_time_ns = protocol_time_ns();
+            active_action_index = -1;
+            send_action_record(record, 0U);
+        }
+        return;
+    }
     action_status = robot_action_gripper_poll(record->station_id);
     if (action_status == 1U) {
         record->state = 3U;
@@ -519,9 +680,25 @@ void app_mcu_protocol_update(void)
         record->terminal_tick = HAL_GetTick();
         record->event_time_ns = protocol_time_ns();
         active_action_index = -1;
-        gripper_stop(&station_g003.gripper);
+        gripper_control(&station_g003.gripper, GRIPPER_CMD_STOP);
         send_action_record(record, 0U);
     }
+}
+
+void app_mcu_protocol_telemetry_update(void)
+{
+    mcu_protocol_request_header_t request = {0};
+    uint32_t now = HAL_GetTick();
+    uint32_t period_ms;
+
+    if (telemetry_period_us == 0U) return;
+    period_ms = telemetry_period_us / 1000U;
+    if ((telemetry_period_us % 1000U) != 0U) ++period_ms;
+    if ((uint32_t)(now - telemetry_last_tick) < period_ms) return;
+
+    telemetry_last_tick = now;
+    request.host_session_id = telemetry_host_session_id;
+    (void)send_snapshot(&request);
 }
 
 void app_mcu_protocol_process_request(uint8_t cmd, const uint8_t *data, uint8_t data_size)
@@ -560,12 +737,21 @@ void app_mcu_protocol_process_request(uint8_t cmd, const uint8_t *data, uint8_t 
             send_request_result(cmd, &request, MCU_REASON_UNSUPPORTED, 0U);
         }
     } else if (cmd == 0x23U) {
-        if (data_size != 33U || request.command_id != 0U) {
+        if (data_size != 33U || request.command_id != 0U ||
+            request.host_session_id == 0U) {
             send_request_result(cmd, &request, MCU_REASON_BAD_REQUEST, 0U);
         } else {
             period_us = mcu_protocol_read_u32_le(&data[29]);
-            send_request_result(cmd, &request,
-                (period_us == 0U) ? MCU_REASON_OK : MCU_REASON_PERIOD_INVALID, 0U);
+            if (period_us == 0U ||
+                (period_us >= MCU_TELEMETRY_MIN_PERIOD_US &&
+                 period_us <= MCU_TELEMETRY_MAX_PERIOD_US)) {
+                telemetry_period_us = period_us;
+                telemetry_host_session_id = request.host_session_id;
+                telemetry_last_tick = HAL_GetTick();
+                send_request_result(cmd, &request, MCU_REASON_OK, period_us);
+            } else {
+                send_request_result(cmd, &request, MCU_REASON_PERIOD_INVALID, 0U);
+            }
         }
     } else if (cmd == 0x24U) {
         if (data_size != 29U || request.command_id != 0U) {

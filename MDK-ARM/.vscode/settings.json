@@ -25,6 +25,8 @@
         "dm_motor_drv.h": "c",
         "mcu_protocol.h": "c",
         "freertos.h": "c",
-        "app_mcu_protocol.h": "c"
+        "app_mcu_protocol.h": "c",
+        "string.h": "c",
+        "uart_bsp.h": "c"
     }
 }

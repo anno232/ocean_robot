@@ -9,7 +9,7 @@
 #define MCU_PROTOCOL_MAX_DATA_SIZE            255U
 #define MCU_PROTOCOL_MAX_FRAME_SIZE            261U
 
-#define MCU_PROTOCOL_VERSION                  0x03U
+#define MCU_PROTOCOL_VERSION                  0x01U      //版本字节 固定为0x01
 #define MCU_PROTOCOL_REQUEST_HEADER_SIZE      29U
 #define MCU_PROTOCOL_REQUEST_ID_OFFSET        1U
 #define MCU_PROTOCOL_HOST_SESSION_ID_OFFSET    5U

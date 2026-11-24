@@ -1,0 +1,32 @@
+
+# ==============================
+# Keil 编译产物
+# ==============================
+*.axf
+*.hex
+*.bin
+*.map
+*.o
+*.d
+*.dep
+*.build_log.htm
+*.htm
+
+# Keil 用户配置
+*.uvguix.*
+*.uvoptx
+
+# Keil / VSCode 日志
+*.log
+*.log.lock
+
+# Codex 构建临时文件
+.codex-build/
+
+# VSCode 临时文件
+.vscode/
+**/.vscode/
+
+# Windows 系统文件
+Thumbs.db
+Desktop.ini

@@ -244,7 +244,7 @@ void dm_motor_init(void)
 	motor[Motor15].tmp.VMAX		= 200.0f;
 	motor[Motor15].tmp.TMAX		= 10.0f;
 
-	motor[Motor16].id = 0x16;       //G003 水平轴
+	motor[Motor16].id = 0x16;       //G002 水平轴
 	motor[Motor16].mst_id = 0x36;	
 	motor[Motor16].tmp.read_flag = 1;
 	motor[Motor16].ctrl.mode 	= spd_mode;
@@ -258,7 +258,7 @@ void dm_motor_init(void)
 	motor[Motor16].tmp.VMAX		= 200.0f;
 	motor[Motor16].tmp.TMAX		= 10.0f;
 
-	motor[Motor17].id = 0x17;       //G002 水平轴
+	motor[Motor17].id = 0x17;       //G003 水平轴
 	motor[Motor17].mst_id = 0x37;	
 	motor[Motor17].tmp.read_flag = 1;
 	motor[Motor17].ctrl.mode 	= spd_mode;

@@ -61,6 +61,29 @@ void encoder_set_zero(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder)
   fdcan_send_encoder(hfdcan, encoder->id, data, 4);
 }
 
+void encoder_set_id(FDCAN_HandleTypeDef *hfdcan, uint8_t initial_id, uint8_t id){//将总线上initial_id的编码器设定为指定id
+  uint8_t data[4];
+  data[0] = 0x04;
+  data[1] = initial_id;//默认id为0x01
+  data[2] = 0x02;
+  data[3] = id;
+  fdcan_send_encoder(hfdcan, initial_id, data, 4);//默认id为0x01
+}
+
+
+
+void encoder_set_baud(FDCAN_HandleTypeDef *hfdcan, encoder_t *encoder, CAN_BAUD_ENCODER_T baud)
+{
+  uint8_t data[4];
+  data[0] = 0x04;
+  data[1] = encoder->id;
+  data[2] = 0x03;
+  data[3] = baud;//0x01 1M
+
+  fdcan_send_encoder(hfdcan, encoder->id, data, 4);
+}
+
+
 void encoder_update(encoder_t *encoder, uint8_t *data)
 {
   uint32_t position;

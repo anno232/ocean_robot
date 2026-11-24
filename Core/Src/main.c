@@ -153,7 +153,9 @@ int main(void)
 	dm_motor_init();
 
   laser_init();//激光初始化
-  encoder_init(&encoder[0][0], CAN_ID_ENCODER_test);// Single-turn encoder: ID 0x01, 1024 counts/rev
+  encoder_init(&encoder[0][0], CAN_ID_ENCODER_0);// Single-turn encoder: ID 0x01, 1024 counts/rev
+  encoder_init(&encoder[0][1], CAN_ID_ENCODER_1);
+  encoder_init(&encoder[0][2], CAN_ID_ENCODER_2);
   
   HAL_Delay(50);
 	LCD_Init();//LCD初始化 240*280 记住了分辨率是240*280
@@ -359,7 +361,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       PID_MODEL_SYSTEM_step();
       matlab_motor_outport_update();
       
-      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, 0, 0, FRONT);  //暂时ban掉12dji
+      fdcan_send_dji(&hfdcan2, motor_dji[1][0].current_set, motor_dji[1][1].current_set, motor_dji[1][2].current_set, 0, FRONT);  //暂时ban掉12dji
 
   
 
@@ -368,6 +370,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     if (++enc_query_cnt >= 100) {
         enc_query_cnt = 0;
         encoder_read(&hfdcan2, &encoder[0][0]);
+        encoder_read(&hfdcan2, &encoder[0][1]);
+        encoder_read(&hfdcan2, &encoder[0][2]);
+
     }
 	}
 
