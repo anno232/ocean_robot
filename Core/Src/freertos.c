@@ -64,7 +64,7 @@
 extern uint16_t adc_val[1];
 
 // Keil Watch 修改：0 遥控模式，1 自动模式
-volatile ctrl_mode_e control_mode = CTRL_MODE_MANUAL;
+volatile ctrl_mode_e control_mode = CTRL_MODE_AUTO;
 
 uint32_t stack_space;
 
