@@ -11,6 +11,7 @@ typedef struct{
   int32_t ecd_rel; //相对于上位机设定的位置的增量值
   float ang_rad;
   float ang_deg;
+  uint32_t received_ms; // 最近一次合法位置回复
   volatile uint8_t valid;
 }encoder_t;
 

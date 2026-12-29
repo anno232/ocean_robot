@@ -4,7 +4,6 @@
 
 #define UART_RX_DMA_SIZE 256U
 #define UART_SENSOR_FRAME_SIZE 11U
-#define LASER_TIMEOUT_MS 500U
 
 STP23L_Handle uart10_laser;
 static uint8_t uart10_rx;
@@ -37,6 +36,22 @@ volatile uint32_t laser_uart7_frames;
 volatile uint32_t laser_uart7_bad_frames;
 volatile uint32_t laser_uart_errors;
 
+static uint64_t uart10_sequence;
+static uint64_t uart1_sequence;
+static uint64_t uart7_sequence;
+static uint16_t uart10_sample_mm;
+static uint32_t uart10_sample_tick;
+static laser_sample_t samples[LASER_COUNT];
+static void capture_samples(void);
+
+/* 直连雷达无有效第 0 点时，驱动会保留旧距离；遥测只取本帧。 */
+static void uart10_sample(const STP23L_Frame *frame)
+{
+    int16_t mm = frame->points[0].distance;
+    uart10_sample_mm = (mm > 0 && mm < 15000) ? (uint16_t)mm : 0U;
+    uart10_sample_tick = HAL_GetTick();
+    ++uart10_sequence;
+}
 
 //uart10 0 uart1 1-4 uart7 5-8
 
@@ -74,6 +89,8 @@ static void uart_feed(uint8_t byte, uint8_t *frame, uint8_t *count,
         *tick = HAL_GetTick();
         *seen = 1U;
         ++*frames;
+        if (distance == uart1_distance) ++uart1_sequence;
+        else ++uart7_sequence;
         *count = 0U;
     } else {
         ++*bad_frames;
@@ -87,7 +104,9 @@ static void uart_feed(uint8_t byte, uint8_t *frame, uint8_t *count,
 
 void laser_init(void)
 {
-    STP23L_Init(&uart10_laser, NULL);
+    uart10_sequence = uart1_sequence = uart7_sequence = 0U;
+    uart10_sample_tick = uart1_tick = uart7_tick = 0U;
+    STP23L_Init(&uart10_laser, uart10_sample);
     memset((void *)uart1_distance, 0, sizeof(uart1_distance));
     memset((void *)uart7_distance, 0, sizeof(uart7_distance));
     uart1_seen = 0U;
@@ -184,7 +203,7 @@ void laser_process(void)
 {
     if (uart10_restart) {
         (void)HAL_UART_AbortReceive(&huart10);
-        STP23L_Init(&uart10_laser, NULL);
+        STP23L_Init(&uart10_laser, uart10_sample);
         uart10_seen = 0U;
         uart10_frames = 0U;
         uart10_restart = 0U;
@@ -206,6 +225,7 @@ void laser_process(void)
         uart10_tick = HAL_GetTick();
         uart10_seen = 1U;
     }
+    capture_samples();
 }
 
 uint16_t laser_get_distance(uint8_t idx)
@@ -214,6 +234,34 @@ uint16_t laser_get_distance(uint8_t idx)
     if (idx >= LASER_1 && idx <= LASER_4) return uart1_distance[idx - LASER_1];
     if (idx >= LASER_5 && idx <= LASER_8) return uart7_distance[idx - LASER_5];
     return 0U;
+}
+
+/* 控制任务每轮采集一次，轴反馈和两帧激光遥测共用这批数据。 */
+const laser_sample_t *laser_snapshot(void)
+{
+    return samples;
+}
+
+/* 隔离转发板报出的 65535 mm 异常值。保留原始数组供 Watch 排查。 */
+static uint16_t valid_distance_or_zero(uint16_t distance)
+{
+    return distance == UINT16_MAX ? 0U : distance;
+}
+
+static void capture_samples(void)
+{
+    /* 只在复制数据时屏蔽中断，避免两帧 0x62 取到不同批次的 UART7 数据。 */
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    samples[LASER_0] = (laser_sample_t){uart10_sequence, uart10_sample_tick, uart10_sample_mm,
+        uart10_seen && !uart10_restart && HAL_GetTick() - uart10_sample_tick < LASER_TIMEOUT_MS};
+    uint8_t online1 = laser_is_online(LASER_1);
+    uint8_t online7 = laser_is_online(LASER_5);
+    for (uint8_t i = 0; i < 4U; ++i) {
+        samples[LASER_1 + i] = (laser_sample_t){uart1_sequence, uart1_tick, valid_distance_or_zero(uart1_distance[i]), online1};
+        samples[LASER_5 + i] = (laser_sample_t){uart7_sequence, uart7_tick, valid_distance_or_zero(uart7_distance[i]), online7};
+    }
+    __set_PRIMASK(primask);
 }
 
 uint8_t laser_is_online(uint8_t idx)

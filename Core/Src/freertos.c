@@ -51,6 +51,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define USER_KEY_DEBOUNCE_MS 30U
 
 /* USER CODE END PD */
 
@@ -67,9 +68,6 @@ extern uint16_t adc_val[1];
 volatile ctrl_mode_e control_mode = CTRL_MODE_AUTO;
 
 uint32_t stack_space;
-
-static uint32_t ws_color_tick = 0U;
-static uint8_t ws_color_index = 0U;
 
 uint8_t test_encoder = 0;
 uint8_t initial_id = 0;
@@ -157,12 +155,32 @@ void StartDefaultTask(void *argument)
   /* init code for USB_DEVICE */
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN StartDefaultTask */
+  GPIO_PinState key_raw = HAL_GPIO_ReadPin(USER_KEY_GPIO_Port, USER_KEY_Pin);
+  GPIO_PinState key_stable = key_raw;
+  uint32_t key_changed_tick = HAL_GetTick();
+  ctrl_mode_e led_mode = CTRL_MODE_STOP; // 上电首次循环刷新模式灯
+
   /* Infinite loop */
   for(;;)
   {
-  pi_usb_process();
+  GPIO_PinState key = HAL_GPIO_ReadPin(USER_KEY_GPIO_Port, USER_KEY_Pin);
+  uint32_t now = HAL_GetTick();
+
+  /* PA15 按下为低电平，按下和松开均消抖，只在按下时切换。 */
+  if (key != key_raw) {
+      key_raw = key;
+      key_changed_tick = now;
+  } else if (key != key_stable && (uint32_t)(now - key_changed_tick) >= USER_KEY_DEBOUNCE_MS) {
+      key_stable = key;
+      if (key_stable == GPIO_PIN_RESET) {
+          control_mode = (control_mode == CTRL_MODE_MANUAL) ? CTRL_MODE_AUTO : CTRL_MODE_MANUAL;
+      }
+  }
+
   laser_process();
   all_data_update();  // 两种模式都更新实际反馈
+  app_mcu_protocol_allow_motion(control_mode == CTRL_MODE_AUTO);
+  pi_usb_process();   // 查询和周期上传使用本轮采集结果
 
   if (control_mode == CTRL_MODE_MANUAL) {
       speed_control();  // 用现有遥控器映射设置电机速度
@@ -199,22 +217,16 @@ void StartDefaultTask(void *argument)
     // }
 
     
-    if ((HAL_GetTick() - ws_color_tick) >= 1000U)//ws2812灯带颜色循环
-    {
-      ws_color_tick = HAL_GetTick();
-      switch (ws_color_index)
-      {
-        case 0U:
-          WS2812_Ctrl(0U, 0U, 20U);       /* red */
-          break;
-        case 1U:
-          WS2812_Ctrl(16U, 10U, 0U);      /* yellow */
-          break;
-        default:
-          WS2812_Ctrl(0U, 18U, 0U);       /* green */
-          break;
+    /* WS2812 会保持颜色，仅模式变化时发送。 */
+    if (led_mode != control_mode) {
+      led_mode = control_mode;
+      if (led_mode == CTRL_MODE_MANUAL) {
+        WS2812_Ctrl(20U, 0U, 0U);
+      } else if (led_mode == CTRL_MODE_AUTO) {
+        WS2812_Ctrl(0U, 18U, 0U);
+      } else {
+        WS2812_Ctrl(0U, 0U, 0U);
       }
-      ws_color_index = (uint8_t)((ws_color_index + 1U) % 3U);
     }
 
 

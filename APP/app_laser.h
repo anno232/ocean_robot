@@ -3,6 +3,7 @@
 
 #include "main.h"
 #include "stp23l.h"
+#define LASER_TIMEOUT_MS 500U // 超过此间隔，链路离线且不跨缺样区间测速
 
 /* LASER_0=USART10 direct; LASER_1..4=USART1 forward; LASER_5..8=UART7. */
 typedef enum {
@@ -13,6 +14,15 @@ typedef enum {
  * LASER_3 G003 horizontal; LASER_4 G003 down; LASER_5 G002 horizontal;
  * LASER_6 G002 lift; LASER_7 G001 lift; LASER_8 G001 rear. */
 
+/* 转发板每包带四路距离，序号和接收时间按包更新。 */
+typedef struct {
+    uint64_t sequence;
+    uint32_t received_ms;
+    uint16_t distance_mm;
+    uint8_t online;
+} laser_sample_t;
+
+const laser_sample_t *laser_snapshot(void);
 void laser_init(void);
 void laser_process(void);
 void laser_uart_rx_cplt(UART_HandleTypeDef *huart);

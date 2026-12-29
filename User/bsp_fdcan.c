@@ -37,7 +37,8 @@ void bsp_can_init(void)
     /* Enable FDCAN1 receive and error notifications. */
     if (HAL_FDCAN_ActivateNotification(
             &hfdcan1,
-            FDCAN_IT_RX_FIFO0_WATERMARK |
+            FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
+            FDCAN_IT_RX_FIFO0_MESSAGE_LOST |
             FDCAN_IT_TX_COMPLETE |
             FDCAN_IT_TX_FIFO_EMPTY |
             FDCAN_IT_BUS_OFF |
@@ -67,7 +68,8 @@ void bsp_can_init(void)
     /* Enable FDCAN3 receive and error notifications. */
     if (HAL_FDCAN_ActivateNotification(
             &hfdcan3,
-            FDCAN_IT_RX_FIFO0_WATERMARK |
+            FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
+            FDCAN_IT_RX_FIFO0_MESSAGE_LOST |
             FDCAN_IT_TX_COMPLETE |
             FDCAN_IT_TX_FIFO_EMPTY |
             FDCAN_IT_BUS_OFF |

@@ -170,6 +170,8 @@ typedef struct
     float Kd;
     float Tmos;
     float Tcoil;
+    uint32_t received_ms; // 最近一帧电机反馈的接收时间
+    uint8_t feedback_seen;
 } motor_fbpara_t;
 
 // ����������ýṹ��

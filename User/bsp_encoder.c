@@ -36,6 +36,7 @@ void encoder_init(encoder_t *encoder, uint8_t id)
   encoder->ecd_rel = 0;
   encoder->ang_rad = 0.0f;
   encoder->ang_deg = 0.0f;
+  encoder->received_ms = 0U;
   encoder->valid = 0U;
 }
 
@@ -105,5 +106,6 @@ void encoder_update(encoder_t *encoder, uint8_t *data)
   encoder->ecd_rel = (int32_t)position;
   encoder->ang_deg = (float)position * 360.0f / 1024.0f;
   encoder->ang_rad = (float)position * 2.0f * PI / 1024.0f;
+  encoder->received_ms = HAL_GetTick();
   encoder->valid = 1U;
 }

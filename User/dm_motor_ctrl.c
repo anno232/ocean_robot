@@ -55,7 +55,7 @@ void dm_motor_init(void)
 	motor[Motor2].ctrl.tor_set 	= 0.0f;
 	motor[Motor2].ctrl.cur_set 	= 0.0f;
 	motor[Motor2].ctrl.kp_set 	= 0.0f;
-	motor[Motor2].ctrl.kd_set 	= 0.3f;
+	motor[Motor2].ctrl.kd_set 	= 0.4f;
 	motor[Motor2].tmp.PMAX		= 12.5f;
 	motor[Motor2].tmp.VMAX		= 200.0f;
 	motor[Motor2].tmp.TMAX		= 10.0f;
@@ -98,7 +98,7 @@ void dm_motor_init(void)
 	motor[Motor5].ctrl.tor_set 	= 0.0f;
 	motor[Motor5].ctrl.cur_set 	= 0.0f;
 	motor[Motor5].ctrl.kp_set 	= 0.0f; 
-	motor[Motor5].ctrl.kd_set 	= 0.3f;
+	motor[Motor5].ctrl.kd_set 	= 0.4f;
 	motor[Motor5].tmp.PMAX		= 12.5f; //调整
 	motor[Motor5].tmp.VMAX		= 200.0f;
 	motor[Motor5].tmp.TMAX		= 10.0f;
@@ -126,7 +126,7 @@ void dm_motor_init(void)
 	motor[Motor7].ctrl.tor_set 	= 0.0f;
 	motor[Motor7].ctrl.cur_set 	= 0.0f;
 	motor[Motor7].ctrl.kp_set 	= 0.0f;
-	motor[Motor7].ctrl.kd_set 	= 0.3f;
+	motor[Motor7].ctrl.kd_set 	= 0.4f;
 	motor[Motor7].tmp.PMAX		= 12.5f;
 	motor[Motor7].tmp.VMAX		= 200.0f;
 	motor[Motor7].tmp.TMAX		= 10.0f;
@@ -168,7 +168,7 @@ void dm_motor_init(void)
 	motor[Motor10].ctrl.tor_set 	= 0.0f;
 	motor[Motor10].ctrl.cur_set 	= 0.0f;
 	motor[Motor10].ctrl.kp_set 	= 0.0f;
-	motor[Motor10].ctrl.kd_set 	= 0.3f;
+	motor[Motor10].ctrl.kd_set 	= 0.4f;
 	motor[Motor10].tmp.PMAX		= 12.5f;
 	motor[Motor10].tmp.VMAX		= 200.0f;
 	motor[Motor10].tmp.TMAX		= 10.0f;
@@ -197,7 +197,7 @@ void dm_motor_init(void)
 	motor[Motor12].ctrl.tor_set 	= 0.0f;
 	motor[Motor12].ctrl.cur_set 	= 0.0f;
 	motor[Motor12].ctrl.kp_set 	= 0.0f;
-	motor[Motor12].ctrl.kd_set 	= 0.3f;
+	motor[Motor12].ctrl.kd_set 	= 0.4f;  // G003 右夹爪开合共用的 MIT 速度增益
 	motor[Motor12].tmp.PMAX		= 12.5f;
 	motor[Motor12].tmp.VMAX		= 200.0f;
 	motor[Motor12].tmp.TMAX		= 10.0f;
@@ -239,7 +239,7 @@ void dm_motor_init(void)
 	motor[Motor15].ctrl.tor_set 	= 0.0f;
 	motor[Motor15].ctrl.cur_set 	= 0.0f;
 	motor[Motor15].ctrl.kp_set 	= 0.0f;
-	motor[Motor15].ctrl.kd_set 	= 0.3f;  //建议kd 0.3
+	motor[Motor15].ctrl.kd_set 	= 0.4f;  // G003 左夹爪开合共用的 MIT 速度增益
 	motor[Motor15].tmp.PMAX		= 12.5f;
 	motor[Motor15].tmp.VMAX		= 200.0f;
 	motor[Motor15].tmp.TMAX		= 10.0f;
@@ -426,25 +426,27 @@ void receive_motor_data(motor_t *motor, uint8_t *data)
 **/
 void fdcan1_rx_callback(void)
 {
-	uint16_t rec_id;
-	uint8_t rx_data[8] = {0};
-	fdcanx_receive(&hfdcan1, &rec_id, rx_data);
-	switch (rec_id)
-	{
-		case 0x21: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
-		case 0x22: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
-		case 0x23: dm_motor_fbdata(&motor[Motor3], rx_data); receive_motor_data(&motor[Motor3], rx_data); break;
-		case 0x24: dm_motor_fbdata(&motor[Motor4], rx_data); receive_motor_data(&motor[Motor4], rx_data); break;
-		case 0x25: dm_motor_fbdata(&motor[Motor5], rx_data); receive_motor_data(&motor[Motor5], rx_data); break;
-		case 0x26: dm_motor_fbdata(&motor[Motor6], rx_data); receive_motor_data(&motor[Motor6], rx_data); break;
-		case 0x27: dm_motor_fbdata(&motor[Motor7], rx_data); receive_motor_data(&motor[Motor7], rx_data); break;
-		case 0x28: dm_motor_fbdata(&motor[Motor8], rx_data); receive_motor_data(&motor[Motor8], rx_data); break;
-	
+    FDCAN_RxHeaderTypeDef header;
+    uint8_t rx_data[64];
 
- 		
- 		//case 0x00: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
-		// case 0x12: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
-	}
+    /* 连续取完积压帧，避免 FIFO 长时间停在满水位。 */
+    while (HAL_FDCAN_GetRxFifoFillLevel(&hfdcan1, FDCAN_RX_FIFO0) != 0U) {
+        if (HAL_FDCAN_GetRxMessage(&hfdcan1, FDCAN_RX_FIFO0, &header, rx_data) != HAL_OK) break;
+        if (header.IdType != FDCAN_STANDARD_ID || header.RxFrameType != FDCAN_DATA_FRAME ||
+            header.DataLength != FDCAN_DLC_BYTES_8) continue;
+        uint16_t rec_id = (uint16_t)header.Identifier;
+		switch (rec_id)
+		{
+			case 0x21: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
+			case 0x22: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
+			case 0x23: dm_motor_fbdata(&motor[Motor3], rx_data); receive_motor_data(&motor[Motor3], rx_data); break;
+			case 0x24: dm_motor_fbdata(&motor[Motor4], rx_data); receive_motor_data(&motor[Motor4], rx_data); break;
+			case 0x25: dm_motor_fbdata(&motor[Motor5], rx_data); receive_motor_data(&motor[Motor5], rx_data); break;
+			case 0x26: dm_motor_fbdata(&motor[Motor6], rx_data); receive_motor_data(&motor[Motor6], rx_data); break;
+			case 0x27: dm_motor_fbdata(&motor[Motor7], rx_data); receive_motor_data(&motor[Motor7], rx_data); break;
+			case 0x28: dm_motor_fbdata(&motor[Motor8], rx_data); receive_motor_data(&motor[Motor8], rx_data); break;
+		}
+    }
 }
 
 
@@ -459,26 +461,28 @@ void fdcan2_rx_callback(void)
 
 void fdcan3_rx_callback(void)
 {
-	uint16_t rec_id;
-	uint8_t rx_data[8] = {0};
-	fdcanx_receive(&hfdcan3, &rec_id, rx_data);
-	switch (rec_id)
-	{
-		case 0x29: dm_motor_fbdata(&motor[Motor9], rx_data); receive_motor_data(&motor[Motor9], rx_data); break;
-		case 0x30: dm_motor_fbdata(&motor[Motor10], rx_data); receive_motor_data(&motor[Motor10], rx_data); break;
-		case 0x31: dm_motor_fbdata(&motor[Motor11], rx_data); receive_motor_data(&motor[Motor11], rx_data); break;
-		case 0x32: dm_motor_fbdata(&motor[Motor12], rx_data); receive_motor_data(&motor[Motor12], rx_data); break;
-		case 0x33: dm_motor_fbdata(&motor[Motor13], rx_data); receive_motor_data(&motor[Motor13], rx_data); break;
-		case 0x34: dm_motor_fbdata(&motor[Motor14], rx_data); receive_motor_data(&motor[Motor14], rx_data); break;
-		case 0x35: dm_motor_fbdata(&motor[Motor15], rx_data); receive_motor_data(&motor[Motor15], rx_data); break;
-		case 0x36: dm_motor_fbdata(&motor[Motor16], rx_data); receive_motor_data(&motor[Motor16], rx_data); break;
-		case 0x37: dm_motor_fbdata(&motor[Motor17], rx_data); receive_motor_data(&motor[Motor17], rx_data); break;
-		
-	
+    FDCAN_RxHeaderTypeDef header;
+    uint8_t rx_data[64];
 
- 		//case 0x00: dm_motor_fbdata(&motor[Motor1], rx_data); receive_motor_data(&motor[Motor1], rx_data); break;
-		//case 0x12: dm_motor_fbdata(&motor[Motor2], rx_data); receive_motor_data(&motor[Motor2], rx_data); break;
-	}
+    /* 连续取完积压帧，避免 FIFO 长时间停在满水位。 */
+    while (HAL_FDCAN_GetRxFifoFillLevel(&hfdcan3, FDCAN_RX_FIFO0) != 0U) {
+        if (HAL_FDCAN_GetRxMessage(&hfdcan3, FDCAN_RX_FIFO0, &header, rx_data) != HAL_OK) break;
+        if (header.IdType != FDCAN_STANDARD_ID || header.RxFrameType != FDCAN_DATA_FRAME ||
+            header.DataLength != FDCAN_DLC_BYTES_8) continue;
+        uint16_t rec_id = (uint16_t)header.Identifier;
+		switch (rec_id)
+		{
+			case 0x29: dm_motor_fbdata(&motor[Motor9], rx_data); receive_motor_data(&motor[Motor9], rx_data); break;
+			case 0x30: dm_motor_fbdata(&motor[Motor10], rx_data); receive_motor_data(&motor[Motor10], rx_data); break;
+			case 0x31: dm_motor_fbdata(&motor[Motor11], rx_data); receive_motor_data(&motor[Motor11], rx_data); break;
+			case 0x32: dm_motor_fbdata(&motor[Motor12], rx_data); receive_motor_data(&motor[Motor12], rx_data); break;
+			case 0x33: dm_motor_fbdata(&motor[Motor13], rx_data); receive_motor_data(&motor[Motor13], rx_data); break;
+			case 0x34: dm_motor_fbdata(&motor[Motor14], rx_data); receive_motor_data(&motor[Motor14], rx_data); break;
+			case 0x35: dm_motor_fbdata(&motor[Motor15], rx_data); receive_motor_data(&motor[Motor15], rx_data); break;
+			case 0x36: dm_motor_fbdata(&motor[Motor16], rx_data); receive_motor_data(&motor[Motor16], rx_data); break;
+			case 0x37: dm_motor_fbdata(&motor[Motor17], rx_data); receive_motor_data(&motor[Motor17], rx_data); break;
+		}
+    }
 }
 
 

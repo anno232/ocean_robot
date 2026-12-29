@@ -156,6 +156,8 @@ void dm_motor_fbdata(motor_t *motor, uint8_t *rx_data)
 	motor->para.tor = uint_to_float(motor->para.t_int, -motor->tmp.TMAX, motor->tmp.TMAX, 12); // (-18.0,18.0)
 	motor->para.Tmos = (float)(rx_data[6]);
 	motor->para.Tcoil = (float)(rx_data[7]);
+	motor->para.received_ms = HAL_GetTick();
+	motor->para.feedback_seen = 1U;
 }
 
 /**

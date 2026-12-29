@@ -37,14 +37,17 @@ typedef struct {
     float zero_offset;        // 传感器读数到轴坐标的零点偏移，单位 mm 或 rad
     uint8_t zero_reference_valid;
     float maximum_speed;      // mm/s 或 rad/s；0 表示尚未配置
+    float drive_gain;         // 位置误差到电机速度指令的带符号增益，0 表示未标定
+    float drive_speed_limit;  // 电机速度指令限幅：DJI 为 rpm，DM 为 rad/s
     int8_t homing_supported;  // -1 未确认，0 不支持，1 支持
 
     float position;           // 实际位置，单位 mm 或 rad
     float velocity;           // 实际速度，单位 mm/s 或 rad/s
     int64_t encoder_count;     // 原始编码器计数
-    uint64_t acquired_ns;      // 最近一次有效位置采样时间
+    uint32_t received_ms;     // 位置反馈到达主控的时间，打包时换为 ns
     uint16_t error_code;
     float target_position;    // 目标位置，单位 mm 或 rad
+    float target_speed_limit; // 本次动作请求的电机限速，0 表示只用本机上限
     float minimum;            // 最小允许位置，单位 mm 或 rad
     float maximum;            // 最大允许位置，单位 mm 或 rad
     float position_tolerance; // 到位误差容限，单位 mm 或 rad
@@ -74,16 +77,35 @@ typedef enum {
     GRIPPER_RELEASED
 } gripper_state_t;
 
+/* 对应 0x61 的 detector_code。 */
+typedef enum {
+    GRIP_DETECT_OK, GRIP_DETECT_WAIT, GRIP_DETECT_INVALID,
+    GRIP_DETECT_TIMEOUT, GRIP_DETECT_LOST
+} grip_detector_t;
+
 /* 夹爪按固定力矩控制，不作为位置轴。 */
 typedef struct {
     uint8_t left_motor_index;   // 左夹爪 motor[] 下标
     uint8_t right_motor_index;  // 右夹爪 motor[] 下标
+    float left_close_speed;    // 左侧夹紧速度 rad/s，符号由安装方向决定
+    float right_close_speed;   // 右侧夹紧速度 rad/s，张开用相反方向
+    float close_torque_nm;     // 两侧夹紧确认阈值，Nm
+    uint32_t confirm_ms;       // 力矩连续达标时间
+    uint32_t release_ms;       // 张开运行时间
+    uint32_t timeout_ms;       // 协议夹爪动作超时
     feedback_source_t feedback_source;//夹爪below激光
     uint8_t feedback_index;
     gripper_state_t state;
     uint8_t grip_complete;   //已夹紧         
     uint8_t release_complete;   //已释放
     uint8_t detector_timing;
+    uint8_t feedback_valid;   // 两侧都收到新鲜力矩反馈
+    uint8_t torque_reached;   // 两侧同时达到夹紧力矩
+    uint32_t feedback_ms;
+    uint8_t detector_valid;   // 本次抓牢判定有效
+    grip_detector_t detector_code;
+    uint32_t detected_ms;     // 本次判定使用的反馈时间
+    uint32_t command_ms;
     uint32_t detector_since_tick;
     uint64_t action_host_session_id;
     uint64_t action_command_id;
@@ -103,6 +125,8 @@ typedef struct {
 extern station_t station_g001;
 extern station_t station_g002;
 extern station_t station_g003;
+station_t *robot_station_find(uint8_t station_id);
+uint8_t robot_axis_station_id(uint8_t axis_id);
 
 /* Keil Watch：1=G003 夹紧，2=G003 释放，3=停止。处理后自动清零。 */
 extern volatile uint8_t gripper_debug_command;
@@ -113,8 +137,8 @@ extern volatile float horizontal_debug_target_mm;
 uint8_t set_lift_target(station_t *station, float target_mm);
 uint8_t set_horizontal_target(station_t *station, float target_mm);
 uint8_t set_wrist_target(station_t *station, float target_rad);
-uint8_t robot_action_axis_target_validate(uint8_t axis_id, int32_t target_um);
-uint8_t robot_action_axis_target_start(uint8_t axis_id, int32_t target_um);
+uint8_t robot_action_axis_target_validate(uint8_t axis_id, int32_t target_scaled);
+uint8_t robot_action_axis_target_start(uint8_t axis_id, int32_t target_scaled, uint32_t speed_limit_milli);
 uint8_t robot_action_axis_target_poll(uint8_t axis_id);
 void robot_action_axis_target_stop(uint8_t axis_id);
 uint8_t robot_action_axis_home_validate(uint8_t axis_id);
@@ -128,6 +152,7 @@ void robot_action_debug_process(void);
 /* 升降绝对目标设置，单位 mm；返回 1=目标已接受，0=无效/越界。 */
 /* 周期调用；需要两侧有效反馈连续达到力矩阈值后才确认夹紧。 */
 void gripper_update(gripper_t *gripper);
+uint8_t robot_action_gripper_supported(const gripper_t *gripper);
 uint8_t robot_action_gripper_start(uint8_t station_id, uint8_t phase_code);
 uint8_t robot_action_gripper_poll(uint8_t station_id);
 
